@@ -18,6 +18,16 @@ fi
 BRIDGE_DIR="${BRIDGE_DIR:-$DEFAULT_BRIDGE_DIR}"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8765}"
+
+if ! [[ "$PORT" =~ ^[0-9]+$ ]] || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+  echo "Error: Invalid PORT '$PORT' (must be 1-65535)." >&2
+  exit 1
+fi
+if ! [[ "$HOST" =~ ^[a-zA-Z0-9.:-]+$ ]]; then
+  echo "Error: Invalid HOST '$HOST'." >&2
+  exit 1
+fi
+
 LOCAL_ORIGIN="http://${HOST}:${PORT}"
 SERVER_SESSION="mcp-server"
 TUNNEL_SESSION="mcp-tunnel"
@@ -50,11 +60,14 @@ ensure_files() {
   fi
 
   if [ ! -f "$TOKEN_FILE" ]; then
-    if command -v openssl >/dev/null 2>&1; then
-      openssl rand -hex 16 > "$TOKEN_FILE"
-    else
-      node -e 'console.log(require("crypto").randomBytes(16).toString("hex"))' > "$TOKEN_FILE"
-    fi
+    (
+      umask 077
+      if command -v openssl >/dev/null 2>&1; then
+        openssl rand -hex 16 > "$TOKEN_FILE"
+      else
+        node -e 'console.log(require("crypto").randomBytes(16).toString("hex"))' > "$TOKEN_FILE"
+      fi
+    )
     chmod 600 "$TOKEN_FILE"
     echo "Generated new secret token at $TOKEN_FILE (chmod 600)"
   fi
@@ -104,14 +117,14 @@ print_connector_info() {
   echo "Health check:          ${LOCAL_ORIGIN}/health"
   echo "Tunnel base URL:       ${base_url}"
   echo "Gemini Connector URL:  ${full_url}"
-  echo "(Alternative header):  URL=${base_url}/mcp  |  Authorization: Bearer <token>"
+  echo "(Preferred when client supports headers): URL=${base_url}/mcp  |  Authorization: Bearer <token>"
   echo ""
-  echo "Note: Keep this URL private. Quick Tunnel URLs change when '$TUNNEL_SESSION' restarts."
+  echo "Tip: Keep this URL private and stop the bridge when not in use. Quick Tunnel URLs change when '$TUNNEL_SESSION' restarts."
 
   if [ "$COPY_FLAG" = true ]; then
     if command -v termux-clipboard-set >/dev/null 2>&1; then
       printf '%s' "$full_url" | termux-clipboard-set
-      echo "Copied Gemini Connector URL to Android clipboard."
+      echo "Copied Gemini Connector URL (with token) to Android clipboard."
     else
       echo "Tip: install termux-api to enable --copy clipboard support."
     fi
@@ -154,7 +167,7 @@ start_bridge() {
 
   local tunnel_url
   if ! tunnel_url="$(wait_for_tunnel)"; then
-    echo "Error: Timed out waiting for trycloudflare.com URL. Inspect: tmux attach -t $TUNNEL_SESSION" >&2
+    echo "Error: Timed out waiting for tunnel URL. Inspect: tmux attach -t $TUNNEL_SESSION" >&2
     exit 1
   fi
 

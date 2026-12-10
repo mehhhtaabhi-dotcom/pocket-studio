@@ -1,6 +1,12 @@
-#!/data/data/com.termux/files/usr/bin/bash
-export VK_ICD_FILENAMES="/data/data/com.termux/files/usr/share/vulkan/icd.d/freedreno_icd.aarch64.json"
+#!/usr/bin/env bash
+ICD_PATH="${PREFIX:-/data/data/com.termux/files/usr}/share/vulkan/icd.d/freedreno_icd.aarch64.json"
+if [ -f "$ICD_PATH" ]; then
+  export VK_ICD_FILENAMES="$ICD_PATH"
+fi
 export TU_DEBUG="${TU_DEBUG:-noconform,nolrz}"
+
+CHROME_BIN="${CHROME_BIN:-$(command -v chromium-browser || command -v chromium || command -v google-chrome || echo /data/data/com.termux/files/usr/bin/chromium-browser)}"
+
 args=()
 for a in "$@"; do
   case "$a" in
@@ -12,4 +18,10 @@ for a in "$@"; do
     *) args+=("$a") ;;
   esac
 done
-exec /data/data/com.termux/files/usr/bin/chromium-browser "${args[@]}" --use-gl=angle --use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist --disable-gpu-sandbox --no-sandbox
+
+SANDBOX_FLAGS=()
+if [ -n "${TERMUX_VERSION:-}" ]; then
+  SANDBOX_FLAGS+=(--disable-gpu-sandbox --no-sandbox)
+fi
+
+exec "$CHROME_BIN" "${args[@]}" --use-gl=angle --use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist "${SANDBOX_FLAGS[@]}"

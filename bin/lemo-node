@@ -1,3 +1,3 @@
-#!/data/data/com.termux/files/usr/bin/bash
-export PLAYWRIGHT_CHROME="$HOME/bin/chromium-turnip"
+#!/usr/bin/env bash
+export PLAYWRIGHT_CHROME="${PLAYWRIGHT_CHROME:-$HOME/bin/chromium-turnip}"
 exec node -r "$HOME/bin/termux-linux.cjs" "$@"

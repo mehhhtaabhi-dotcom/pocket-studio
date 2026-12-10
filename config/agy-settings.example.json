@@ -1,11 +1,11 @@
 {
   "agentMode": "accept-edits",
-  "allowNonWorkspaceAccess": true,
-  "artifactReviewPolicy": "always-proceed",
+  "allowNonWorkspaceAccess": false,
+  "artifactReviewPolicy": "ask",
   "model": "Claude Sonnet 4.6 (Thinking)",
-  "toolPermission": "always-proceed",
+  "toolPermission": "ask",
   "trustedWorkspaces": [
-    "/data/data/com.termux/files/home/lemo-opuscar",
-    "/data/data/com.termux/files/home/space-studio"
+    "~/space-studio",
+    "~/lemo-opuscar"
   ]
 }

@@ -1,5 +1,5 @@
 import {
-  PROTECTED_TMUX, assertSafeCmd, assertNotProtectedSession,
+  PROTECTED_TMUX, assertShellEnabled, assertSafeCmd, assertNotProtectedSession,
   audit, execAsync, textResult
 } from "../lib/guard.mjs";
 
@@ -25,7 +25,7 @@ export const tmuxTools = [
   },
   {
     name: "tmux_read",
-    description: "Capture recent terminal output from any tmux pane.",
+    description: "Capture recent terminal output from a tmux pane (protected bridge sessions excluded).",
     inputSchema: {
       type: "object",
       properties: {
@@ -35,8 +35,9 @@ export const tmuxTools = [
       required: ["target"]
     },
     handler: async ({ target, lines = 80 }) => {
-      const n = Math.max(1, Math.min(300, lines));
-      const res = await execAsync("tmux", ["capture-pane", "-p", "-t", target, "-S", `-${n}`], { timeout: 5000 });
+      await assertNotProtectedSession(target);
+      const n = Math.max(1, Math.min(300, Number(lines) || 80));
+      const res = await execAsync("tmux", ["capture-pane", "-p", "-t", String(target), "-S", `-${n}`], { timeout: 5000 });
       if (!res.ok) return textResult({ error: res.stderr }, true);
       return textResult({ target, output: res.stdout });
     }
@@ -55,19 +56,22 @@ export const tmuxTools = [
       required: ["target"]
     },
     handler: async ({ target, text = "", enter = true, keys = [] }) => {
-      assertNotProtectedSession(target);
+      assertShellEnabled();
+      await assertNotProtectedSession(target);
+      const safeKeys = Array.isArray(keys) ? keys.map((k) => String(k)) : [];
       if (text) {
-        assertSafeCmd(text);
-        const r = await execAsync("tmux", ["send-keys", "-t", target, "-l", text], { timeout: 5000 });
+        const strText = String(text);
+        assertSafeCmd(strText);
+        const r = await execAsync("tmux", ["send-keys", "-t", String(target), "-l", strText], { timeout: 5000 });
         if (!r.ok) return textResult({ error: r.stderr }, true);
-        if (enter) await execAsync("tmux", ["send-keys", "-t", target, "Enter"], { timeout: 5000 });
+        if (enter) await execAsync("tmux", ["send-keys", "-t", String(target), "Enter"], { timeout: 5000 });
       }
-      for (const k of keys) {
-        const r = await execAsync("tmux", ["send-keys", "-t", target, k], { timeout: 5000 });
+      for (const k of safeKeys) {
+        const r = await execAsync("tmux", ["send-keys", "-t", String(target), k], { timeout: 5000 });
         if (!r.ok) return textResult({ error: r.stderr, key: k }, true);
       }
-      audit("tmux_send", { target, text, enter, keys });
-      return textResult({ ok: true, target, sent_text: Boolean(text), keys });
+      audit("tmux_send", { target, text, enter, keys: safeKeys });
+      return textResult({ ok: true, target, sent_text: Boolean(text), keys: safeKeys });
     }
   }
 ];

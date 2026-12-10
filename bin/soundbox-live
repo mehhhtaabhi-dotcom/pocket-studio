@@ -5,19 +5,29 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 MCP_CFG = pathlib.Path.home() / ".gemini/config/mcp_config.json"
 ENV_FILE = pathlib.Path.home() / ".soundbox_live.env"
-PYTHON_BIN = "/data/data/com.termux/files/usr/bin/python3"
+PYTHON_BIN = sys.executable or shutil.which("python3") or "python3"
 MCP_PROXY = pathlib.Path.home() / "soundbox-studio/soundbox_mcp_proxy.py"
+
+
+def write_private_text(path: pathlib.Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(content)
+    os.chmod(path, 0o600)
 
 
 def load_env() -> tuple[str, str]:
     if not ENV_FILE.exists():
-        sys.exit(f"Not configured: {ENV_FILE} not found. Run: soundbox-live on <https_url> <token>")
+        sys.exit(f"Not configured: {ENV_FILE} not found. Run: soundbox-live on <https_url> [token]")
     data = {}
     for line in ENV_FILE.read_text().splitlines():
         line = line.strip()
@@ -26,9 +36,9 @@ def load_env() -> tuple[str, str]:
         k, v = line.split("=", 1)
         data[k.strip()] = v.strip().strip('"').strip("'")
     url = data.get("SOUNDBOX_URL", "").rstrip("/")
-    tok = data.get("SOUNDBOX_TOKEN", "")
+    tok = os.environ.get("SOUNDBOX_TOKEN") or data.get("SOUNDBOX_TOKEN", "")
     if not url or not tok:
-        sys.exit(f"Incomplete credentials in {ENV_FILE}. Run: soundbox-live on <https_url> <token>")
+        sys.exit(f"Incomplete credentials in {ENV_FILE}. Run: soundbox-live on <https_url> [token]")
     return url, tok
 
 
@@ -49,6 +59,10 @@ def normalize_urls(raw_url: str) -> tuple[str, str]:
     u = raw_url.strip().rstrip("/")
     if not u.startswith(("http://", "https://")):
         u = "https://" + u
+    parsed = urllib.parse.urlparse(u)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" and host not in ("localhost", "127.0.0.1", "::1"):
+        sys.exit("Refused: non-local Soundbox URL must use https://")
     if u.endswith("/mcp"):
         base = u[:-4]
         mcp = u
@@ -65,15 +79,16 @@ def read_mcp_cfg() -> dict:
 
 
 def write_mcp_cfg(data: dict) -> None:
-    MCP_CFG.parent.mkdir(parents=True, exist_ok=True)
-    MCP_CFG.write_text(json.dumps(data, indent=2) + "\n")
+    write_private_text(MCP_CFG, json.dumps(data, indent=2) + "\n")
 
 
 def cmd_on(args: list[str]) -> int:
-    if len(args) < 2:
-        sys.exit("Usage: soundbox-live on <https_url> <token>")
+    if len(args) < 1:
+        sys.exit("Usage: soundbox-live on <https_url> [token]  (or set SOUNDBOX_TOKEN)")
     base_url, mcp_url = normalize_urls(args[0])
-    token = args[1].strip()
+    token = (args[1].strip() if len(args) >= 2 else os.environ.get("SOUNDBOX_TOKEN", "").strip())
+    if not token:
+        sys.exit("Missing token. Pass as argument or set SOUNDBOX_TOKEN.")
 
     cfg = read_mcp_cfg()
     srvs = cfg.setdefault("mcpServers", {})
@@ -83,14 +98,13 @@ def cmd_on(args: list[str]) -> int:
     }
     write_mcp_cfg(cfg)
 
-    ENV_FILE.write_text(f"SOUNDBOX_URL={base_url}\nSOUNDBOX_TOKEN={token}\n")
-    ENV_FILE.chmod(0o600)
+    write_private_text(ENV_FILE, f"SOUNDBOX_URL={base_url}\nSOUNDBOX_TOKEN={token}\n")
 
     status = api_json(f"{base_url}/api/mcp/status", token)
     health = api_json(f"{base_url}/api/health", token)
     tools = status.get("tools", [])
     print(f"ENABLED soundbox MCP -> {PYTHON_BIN} {MCP_PROXY} (upstream {mcp_url})")
-    print(f"Saved creds -> {ENV_FILE}")
+    print(f"Saved creds -> {ENV_FILE} (chmod 600)")
     print(f"Health : device={health.get('device')} gpu={health.get('gpu_name')} vram={health.get('vram_total_mb')}MB")
     print(f"MCP    : {len(tools)} tools exposed")
     return 0
@@ -126,6 +140,8 @@ def resolve_sound_id(id_or_path: str) -> str:
     name = pathlib.Path(s).name
     if name.endswith(".wav"):
         name = name[:-4]
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+        sys.exit(f"Invalid sound ID: {name}")
     return name
 
 
@@ -149,7 +165,7 @@ def cmd_download(args: list[str]) -> int:
 
 def main() -> int:
     if len(sys.argv) < 2:
-        sys.exit("Usage: soundbox-live {on <https_url> <token> | off | status | download <id_or_path> <local_out.wav>}")
+        sys.exit("Usage: soundbox-live {on <https_url> [token] | off | status | download <id_or_path> <local_out.wav>}")
     sub = sys.argv[1]
     rest = sys.argv[2:]
     if sub == "on":

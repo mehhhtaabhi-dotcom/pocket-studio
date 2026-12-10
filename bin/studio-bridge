@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
 """
-SpaceStudio + Google Drive Bridge CLI
-Bridge manager connecting /sdcard/SpaceStudio with Google Drive (gdrive, gdrive2, gdrive3, sfxlib, spacestudio).
+SpaceStudio + Cloud Drive Bridge CLI
+Bridge manager connecting STUDIO_ROOT with configured rclone remotes.
 """
 
 import sys
 import os
 import argparse
 import subprocess
-import shutil
 
-STUDIO_ROOT = "/sdcard/SpaceStudio"
-PROJECTS_DIR = os.path.join(STUDIO_ROOT, "projects")
+STUDIO_ROOT = os.environ.get("STUDIO_ROOT", "/sdcard/SpaceStudio")
+PROJECTS_DIR = (
+    os.path.join(STUDIO_ROOT, "Projects")
+    if os.path.isdir(os.path.join(STUDIO_ROOT, "Projects"))
+    else os.path.join(STUDIO_ROOT, "projects")
+)
 RENDERS_DIR = os.path.join(STUDIO_ROOT, "renders")
 ASSETS_DIR = os.path.join(STUDIO_ROOT, "assets")
 SFX_DIR = os.path.join(ASSETS_DIR, "sfx")
+
+STUDIO_REMOTE = os.environ.get("STUDIO_REMOTE", "spacestudio:")
+SFX_REMOTE = os.environ.get("SFX_REMOTE", "sfxlib:")
+QUOTA_REMOTES = [
+    r.strip() for r in os.environ.get("GDRIVE_REMOTES", "gdrive:").split(",") if r.strip()
+]
 
 RCLONE_FLAGS = [
     "--update",
@@ -23,12 +32,14 @@ RCLONE_FLAGS = [
     "--drive-pacer-min-sleep", "20ms"
 ]
 
+
 def format_size(bytes_val):
-    for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
+    for unit in ["B", "KB", "MB", "GB", "TB"]:
         if bytes_val < 1024.0:
             return f"{bytes_val:.1f} {unit}"
         bytes_val /= 1024.0
     return f"{bytes_val:.1f} PB"
+
 
 def get_dir_size(path):
     total = 0
@@ -43,44 +54,46 @@ def get_dir_size(path):
                 pass
     return total
 
+
 def cmd_status(args):
     print("==================================================")
-    print("      SpaceStudio + Google Drive Bridge Status    ")
+    print("      Pocket Studio + Cloud Drive Bridge Status   ")
     print("==================================================")
-    
-    # 1. Local SpaceStudio
-    print("\n[Local SpaceStudio] (/sdcard/SpaceStudio):")
+
+    print(f"\n[Local Studio] ({STUDIO_ROOT}):")
     if os.path.exists(STUDIO_ROOT):
-        # Projects
-        projects = [d for d in os.listdir(PROJECTS_DIR) if os.path.isdir(os.path.join(PROJECTS_DIR, d))] if os.path.exists(PROJECTS_DIR) else []
+        projects = (
+            [d for d in os.listdir(PROJECTS_DIR) if os.path.isdir(os.path.join(PROJECTS_DIR, d))]
+            if os.path.exists(PROJECTS_DIR)
+            else []
+        )
         proj_size = get_dir_size(PROJECTS_DIR)
         print(f"  • Projects : {len(projects)} episodes ({format_size(proj_size)})")
         for p in sorted(projects):
             print(f"      - {p}")
-            
-        # Renders
-        renders = [f for f in os.listdir(RENDERS_DIR) if not f.startswith('.')] if os.path.exists(RENDERS_DIR) else []
+
+        renders = (
+            [f for f in os.listdir(RENDERS_DIR) if not f.startswith(".")]
+            if os.path.exists(RENDERS_DIR)
+            else []
+        )
         render_size = get_dir_size(RENDERS_DIR)
         print(f"  • Master Renders : {len(renders)} files ({format_size(render_size)})")
         for r in sorted(renders):
             print(f"      - {r}")
-            
-        # Assets
+
         asset_size = get_dir_size(ASSETS_DIR)
         print(f"  • Assets : {format_size(asset_size)}")
     else:
-        print("  Error: /sdcard/SpaceStudio directory not found.")
+        print(f"  Error: {STUDIO_ROOT} directory not found.")
 
-    # 2. Rclone Remotes
     print("\n[Rclone Bridge Configuration]:")
-    print("  • spacestudio: -> union of [gdrive:SpaceStudio, gdrive2:SpaceStudio, gdrive3:SpaceStudio]")
-    print("  • sfxlib:      -> union of [gdrive:Sound Design, gdrive2:Sound Design, gdrive3:Sound Design]")
-    print("  * Notice: Scan/indexing inside sfxlib: deferred while active uploads are running.")
+    print(f"  • STUDIO_REMOTE : {STUDIO_REMOTE}")
+    print(f"  • SFX_REMOTE    : {SFX_REMOTE}")
 
-    # 3. Google Drive Remote Storage
     if args.check_storage:
-        print("\n[Google Drive Cloud Quotas]:")
-        for remote in ["gdrive:", "gdrive2:", "gdrive3:"]:
+        print("\n[Cloud Quotas]:")
+        for remote in QUOTA_REMOTES:
             try:
                 res = subprocess.run(["rclone", "about", remote], capture_output=True, text=True, timeout=15)
                 if res.returncode == 0:
@@ -92,30 +105,54 @@ def cmd_status(args):
                 print(f"  • {remote} -> Error: {e}")
 
     print("\nAvailable commands:")
-    print("  studio-bridge offload <NN-slug>  : Backup episode folder to spacestudio:projects/<NN-slug>")
-    print("  studio-bridge sync-renders       : Backup master mp4s and posters to spacestudio:renders/")
-    print("  studio-bridge sync-sfx           : Sync sound design library from sfxlib: (run after upload completes)")
+    print(f"  studio-bridge offload <NN_slug>  : Backup episode folder to {STUDIO_REMOTE}projects/<NN_slug>")
+    print(f"  studio-bridge sync-renders       : Backup master mp4s and posters to {STUDIO_REMOTE}renders/")
+    print(f"  studio-bridge sync-sfx --force   : Sync sound design library from {SFX_REMOTE}")
     print("==================================================")
 
-def cmd_offload(args):
-    target = args.slug.strip()
-    # Resolve target project folder
+
+def resolve_project_dir(raw_slug: str) -> tuple[str, str]:
+    target = raw_slug.strip()
+    if not target or "/" in target or "\\" in target or target in (".", "..") or ".." in target:
+        print(f"Error: Invalid project slug '{raw_slug}'.")
+        sys.exit(1)
+    if not os.path.isdir(PROJECTS_DIR):
+        print(f"Error: Projects directory not found: {PROJECTS_DIR}")
+        sys.exit(1)
+
+    projects_real = os.path.realpath(PROJECTS_DIR)
+    candidates = sorted(
+        d for d in os.listdir(PROJECTS_DIR)
+        if os.path.isdir(os.path.join(PROJECTS_DIR, d))
+    )
+
     matched = None
-    if os.path.exists(os.path.join(PROJECTS_DIR, target)):
+    if target in candidates:
         matched = target
     else:
-        for p in os.listdir(PROJECTS_DIR):
-            if p.startswith(target) or target in p:
-                matched = p
-                break
+        prefix_hits = [p for p in candidates if p.startswith(target)]
+        hits = prefix_hits if prefix_hits else [p for p in candidates if target in p]
+        if len(hits) == 1:
+            matched = hits[0]
+        elif len(hits) > 1:
+            print(f"Error: Ambiguous slug '{target}' matches multiple projects: {', '.join(hits)}")
+            sys.exit(1)
 
     if not matched:
         print(f"Error: Project '{target}' not found in {PROJECTS_DIR}.")
         sys.exit(1)
 
-    src = os.path.join(PROJECTS_DIR, matched)
-    dst = f"spacestudio:projects/{matched}"
-    print(f"Offloading episode '{matched}' to Google Drive...")
+    src = os.path.realpath(os.path.join(PROJECTS_DIR, matched))
+    if not (src == projects_real or src.startswith(projects_real + os.sep)):
+        print(f"Error: Resolved path escapes projects directory: {src}")
+        sys.exit(1)
+    return matched, src
+
+
+def cmd_offload(args):
+    matched, src = resolve_project_dir(args.slug)
+    dst = f"{STUDIO_REMOTE.rstrip('/')}/projects/{matched}"
+    print(f"Offloading episode '{matched}' to cloud storage...")
     print(f"Source: {src}")
     print(f"Destination: {dst}")
 
@@ -131,10 +168,11 @@ def cmd_offload(args):
         print(f"\nFailed to offload (code {ret.returncode})")
         sys.exit(ret.returncode)
 
+
 def cmd_sync_renders(args):
-    print("Syncing master renders & posters to Google Drive...")
+    print("Syncing master renders & posters to cloud storage...")
     src = RENDERS_DIR
-    dst = "spacestudio:renders"
+    dst = f"{STUDIO_REMOTE.rstrip('/')}/renders"
     print(f"Source: {src}")
     print(f"Destination: {dst}")
 
@@ -145,25 +183,24 @@ def cmd_sync_renders(args):
 
     ret = subprocess.run(cmd)
     if ret.returncode == 0:
-        print("\nSuccessfully synced master renders to spacestudio:renders")
+        print(f"\nSuccessfully synced master renders to {dst}")
     else:
         print(f"\nRender sync failed (code {ret.returncode})")
         sys.exit(ret.returncode)
 
+
 def cmd_sync_sfx(args):
     if not args.force:
         print("WARNING: Active SFX upload guard.")
-        print("If your 1.5 GB upload is currently running, syncing now may cause bandwidth contention or partial reads.")
+        print("If an upload is currently running, syncing now may cause bandwidth contention or partial reads.")
         print("To proceed once your upload finishes, run:")
         print("  studio-bridge sync-sfx --force")
         sys.exit(0)
 
-    print("Syncing sound effects from sfxlib: to /sdcard/SpaceStudio/assets/sfx/...")
-    src = "sfxlib:"
-    dst = SFX_DIR
-    os.makedirs(dst, exist_ok=True)
+    print(f"Syncing sound effects from {SFX_REMOTE} to {SFX_DIR}...")
+    os.makedirs(SFX_DIR, exist_ok=True)
 
-    cmd = ["rclone", "copy", src, dst, "-P"] + RCLONE_FLAGS
+    cmd = ["rclone", "copy", SFX_REMOTE, SFX_DIR, "-P"] + RCLONE_FLAGS
     if args.dry_run:
         cmd.append("--dry-run")
         print("[DRY RUN MODE]")
@@ -175,30 +212,27 @@ def cmd_sync_sfx(args):
         print(f"\nSFX sync failed (code {ret.returncode})")
         sys.exit(ret.returncode)
 
+
 def main():
-    parser = argparse.ArgumentParser(description="SpaceStudio + Google Drive Bridge")
+    parser = argparse.ArgumentParser(description="Pocket Studio + Cloud Drive Bridge")
     subparsers = parser.add_subparsers(dest="command")
 
-    # status
     p_status = subparsers.add_parser("status", help="Show bridge status and project counts")
     p_status.add_argument("--check-storage", action="store_true", help="Also query cloud drive storage quotas")
 
-    # offload
-    p_offload = subparsers.add_parser("offload", help="Offload episode project to Google Drive")
-    p_offload.add_argument("slug", help="Project slug or prefix (e.g. 03 or 03-event-horizon-blueprint)")
+    p_offload = subparsers.add_parser("offload", help="Offload episode project to cloud storage")
+    p_offload.add_argument("slug", help="Project slug or prefix (e.g. 03 or 03_event-horizon)")
     p_offload.add_argument("--dry-run", action="store_true", help="Simulate without copying")
 
-    # sync-renders
-    p_renders = subparsers.add_parser("sync-renders", help="Sync master renders and posters to Google Drive")
+    p_renders = subparsers.add_parser("sync-renders", help="Sync master renders and posters")
     p_renders.add_argument("--dry-run", action="store_true", help="Simulate without copying")
 
-    # sync-sfx
-    p_sfx = subparsers.add_parser("sync-sfx", help="Sync SFX from sfxlib: to local studio assets")
+    p_sfx = subparsers.add_parser("sync-sfx", help="Sync SFX library to local studio assets")
     p_sfx.add_argument("--force", action="store_true", help="Confirm upload has finished and run sync")
     p_sfx.add_argument("--dry-run", action="store_true", help="Simulate without copying")
 
     args = parser.parse_args()
-    if not args.command or args.command == "status":
+    if args.command == "status":
         cmd_status(args)
     elif args.command == "offload":
         cmd_offload(args)
@@ -206,6 +240,9 @@ def main():
         cmd_sync_renders(args)
     elif args.command == "sync-sfx":
         cmd_sync_sfx(args)
+    else:
+        parser.print_help()
+
 
 if __name__ == "__main__":
     main()

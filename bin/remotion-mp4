@@ -6,12 +6,20 @@ if [ $# -lt 3 ]; then
 fi
 ENTRY="$1"; COMP="$2"; OUT="$3"; FPS="${4:-24}"
 shift $(( $# >= 4 ? 4 : 3 ))
-TMP="$HOME/.cache/remotion-mp4/run_$$"
-mkdir -p "$TMP" "$(dirname "$OUT")"
+
+CACHE_ROOT="${TMPDIR:-$HOME/.cache}"
+mkdir -p "$CACHE_ROOT" "$(dirname "$OUT")"
+TMP="$(mktemp -d "$CACHE_ROOT/remotion-mp4.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
+
+BROWSER_ARGS=()
+if [ -x "$HOME/bin/chromium-turnip" ]; then
+  BROWSER_ARGS+=(--browser-executable="$HOME/bin/chromium-turnip")
+fi
+
 npx remotion render "$ENTRY" "$COMP" "$TMP" \
   --sequence --image-format=png --gl=angle \
-  --browser-executable="$HOME/bin/chromium-turnip" "$@"
+  "${BROWSER_ARGS[@]}" "$@"
 ffmpeg -y -framerate "$FPS" -pattern_type glob -i "$TMP/element-*.png" \
   -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "$OUT"
 echo "DONE: $OUT"

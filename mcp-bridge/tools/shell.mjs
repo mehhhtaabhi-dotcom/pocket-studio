@@ -2,10 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import {
-  BRIDGE_DIR, LOGS_DIR, safePath, assertSafeCmd,
+  BRIDGE_DIR, LOGS_DIR, safePath, assertShellEnabled, assertSafeCmd,
   assertNotProtectedSession, audit, shQuote, execAsync, textResult
 } from "../lib/guard.mjs";
 
+const JOB_ID_RE = /^studio_[a-z0-9_]+$/;
 const RUNNERS_FILE = path.join(BRIDGE_DIR, "runners.json");
 const CHECK_BINS = [
   "agy", "colab", "hyperframes", "ffmpeg", "ffprobe",
@@ -13,6 +14,7 @@ const CHECK_BINS = [
 ];
 
 function loadRunners() {
+  if (!fs.existsSync(RUNNERS_FILE)) return {};
   return JSON.parse(fs.readFileSync(RUNNERS_FILE, "utf8"));
 }
 
@@ -30,9 +32,13 @@ export const shellTools = [
       required: ["command"]
     },
     handler: async ({ command, workdir = "~", timeout_sec = 30 }) => {
+      assertShellEnabled();
+      if (typeof command !== "string" || !command.trim()) {
+        throw new Error("command must be a non-empty string");
+      }
       assertSafeCmd(command);
       const cwd = safePath(workdir);
-      const ms = Math.max(1, Math.min(120, timeout_sec)) * 1000;
+      const ms = Math.max(1, Math.min(120, Number(timeout_sec) || 30)) * 1000;
       audit("run_cmd", { cwd, command });
       const res = await execAsync("bash", ["-lc", command], { cwd, timeout: ms });
       return textResult(res, !res.ok);
@@ -48,8 +54,9 @@ export const shellTools = [
         const r = await execAsync("which", [b], { timeout: 5000 });
         bins[b] = r.ok ? r.stdout.trim() : null;
       }
-      const df = await execAsync("df", ["-h", process.env.HOME || "/data/user/0"], { timeout: 5000 });
-      return textResult({ version: "2.0.0", bins, runners: Object.keys(loadRunners()), disk: df.stdout.trim() });
+      const dfTarget = process.env.HOME && fs.existsSync(process.env.HOME) ? process.env.HOME : "/";
+      const df = await execAsync("df", ["-h", dfTarget], { timeout: 5000 });
+      return textResult({ version: "2.1.0", bins, runners: Object.keys(loadRunners()), disk: df.stdout.trim() });
     }
   },
   {
@@ -65,20 +72,23 @@ export const shellTools = [
       required: ["runner", "args"]
     },
     handler: async ({ runner, args, workdir = "~" }) => {
+      assertShellEnabled();
+      if (!Array.isArray(args)) throw new Error("args must be an array of strings");
+      const safeArgs = args.map((a) => String(a));
       const runners = loadRunners();
       const bin = runners[runner];
       if (!bin) throw new Error(`Unknown runner '${runner}'. Allowed: ${Object.keys(runners).join(", ")}`);
-      if (runner === "bash") assertSafeCmd(args.join(" "));
+      if (runner === "bash" || runner === "sh") assertSafeCmd(safeArgs.join(" "));
       const cwd = safePath(workdir);
       fs.mkdirSync(LOGS_DIR, { recursive: true });
       const jobId = `studio_${Date.now().toString(36)}_${crypto.randomBytes(2).toString("hex")}`;
       const logFile = path.join(LOGS_DIR, `${jobId}.log`);
       const exitFile = path.join(LOGS_DIR, `${jobId}.exit`);
-      const cmdLine = [bin, ...args].map(shQuote).join(" ");
+      const cmdLine = [bin, ...safeArgs].map(shQuote).join(" ");
       const wrapped = `${cmdLine} > ${shQuote(logFile)} 2>&1; echo $? > ${shQuote(exitFile)}`;
       const res = await execAsync("tmux", ["new-session", "-d", "-s", jobId, "-c", cwd, "bash", "-lc", wrapped], { timeout: 10000 });
       if (!res.ok) return textResult({ error: res.stderr || "Failed to start tmux job" }, true);
-      audit("dispatch_task", { jobId, runner, args, cwd });
+      audit("dispatch_task", { jobId, runner, args: safeArgs, cwd });
       return textResult({ job_id: jobId, runner, workdir: cwd, log_file: logFile });
     }
   },
@@ -112,6 +122,9 @@ export const shellTools = [
       required: ["job_id"]
     },
     handler: async ({ job_id, lines = 80 }) => {
+      if (typeof job_id !== "string" || !JOB_ID_RE.test(job_id)) {
+        throw new Error("Invalid job_id format (expected studio_<id>)");
+      }
       const alive = (await execAsync("tmux", ["has-session", "-t", job_id], { timeout: 5000 })).ok;
       const logFile = path.join(LOGS_DIR, `${job_id}.log`);
       const exitFile = path.join(LOGS_DIR, `${job_id}.exit`);
@@ -119,7 +132,7 @@ export const shellTools = [
       let tail = "";
       if (fs.existsSync(logFile)) {
         const all = fs.readFileSync(logFile, "utf8").split("\n");
-        tail = all.slice(-Math.max(1, Math.min(200, lines))).join("\n");
+        tail = all.slice(-Math.max(1, Math.min(200, Number(lines) || 80))).join("\n");
       }
       return textResult({ job_id, status: alive ? "running" : "finished", exit_code, tail });
     }
@@ -133,8 +146,8 @@ export const shellTools = [
       required: ["job_id"]
     },
     handler: async ({ job_id }) => {
-      assertNotProtectedSession(job_id);
-      const res = await execAsync("tmux", ["kill-session", "-t", job_id], { timeout: 5000 });
+      await assertNotProtectedSession(job_id);
+      const res = await execAsync("tmux", ["kill-session", "-t", String(job_id)], { timeout: 5000 });
       audit("kill_task", { job_id, ok: res.ok });
       return textResult({ ok: res.ok, job_id, stderr: res.stderr }, !res.ok);
     }

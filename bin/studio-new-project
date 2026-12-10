@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 SLUG="${1:-}"
@@ -7,7 +7,9 @@ if [[ -z "$SLUG" || ! "$SLUG" =~ ^[0-9]{2}_[a-z0-9-]+$ ]]; then
   exit 1
 fi
 
-ROOT="/sdcard/SpaceStudio/Projects/$SLUG"
+STUDIO_ROOT="${STUDIO_ROOT:-/sdcard/SpaceStudio}"
+BACKUP_REMOTE="${STUDIO_REMOTE:-gdrive:SpaceStudio}"
+ROOT="$STUDIO_ROOT/Projects/$SLUG"
 mkdir -p "$ROOT"/{01_Assets_Materials,02_Scripts_Docs,03_Music_SFX/VO,04_Files,05_Logs,06_Render}
 
 STATUS_FILE="$ROOT/02_Scripts_Docs/STATUS.md"
@@ -21,11 +23,11 @@ if [[ ! -f "$STATUS_FILE" ]]; then
 - **Gemini Notebook:** \`TBD\`
 
 ## Production Gate Checklist
-- [ ] **Gate 1 — Research & Pre-Production:** Gemini Notebook grounded facts, verified script, hook, CTA, beat sheet saved in \`02_Scripts_Docs/\`
+- [ ] **Gate 1 — Research & Pre-Production:** Grounded facts, verified script, hook, CTA, beat sheet saved in \`02_Scripts_Docs/\`
 - [ ] **Gate 2 — Visual Look-Dev & Stills:** Isolation passes built, \`hyperframes lint\` (0 errors), snapshot stills approved
 - [ ] **Gate 3 — Picture Lock & Overlays:** Silent picture lock & annotated/subtitled cut saved in \`06_Render/\`
 - [ ] **Gate 4 — Sound Design, Score & Mastering:** 48 kHz VO + SFX/score, vocal-pocket EQ, \`-14.0 LUFS\` final master in \`06_Render/\`
-- [ ] **Gate 5 — Publish, Drive Backup & Chat Close:** Uploaded to YouTube, \`rclone copy\` to \`gdrive3:SpaceStudio\`, local scratch pruned, Studio OS updated
+- [ ] **Gate 5 — Publish, Drive Backup & Chat Close:** Uploaded, \`rclone copy\` to \`$BACKUP_REMOTE\`, local scratch pruned, Studio OS updated
 STATUS_EOF
 fi
 

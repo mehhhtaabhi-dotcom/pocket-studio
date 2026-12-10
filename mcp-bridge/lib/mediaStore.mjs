@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { safePath } from "./guard.mjs";
 
 const MAX_ENTRIES = 200;
 const DEFAULT_TTL_SEC = 1800; // 30 minutes
@@ -29,6 +30,25 @@ const MIME_MAP = {
   ".txt": "text/plain; charset=utf-8"
 };
 
+const INLINE_SAFE_MIME = new Set([
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+  "video/x-matroska",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "audio/wav",
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/aac",
+  "audio/ogg",
+  "audio/flac"
+]);
+
+const SAFE_HOST_RE = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/;
+
 export function guessMime(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   return MIME_MAP[ext] || "application/octet-stream";
@@ -37,7 +57,7 @@ export function guessMime(filePath) {
 export function guessKind(filePath) {
   const mime = guessMime(filePath);
   if (mime.startsWith("video/")) return "video";
-  if (mime.startsWith("image/")) return "image";
+  if (mime.startsWith("image/") && mime !== "image/svg+xml") return "image";
   if (mime.startsWith("audio/")) return "audio";
   return "other";
 }
@@ -55,17 +75,19 @@ function pruneExpired() {
 
 export function registerMedia(filePath, opts = {}) {
   pruneExpired();
-  const st = fs.statSync(filePath);
+  const realTarget = safePath(filePath);
+  const st = fs.statSync(realTarget);
+  if (!st.isFile()) throw new Error(`Not a regular file: ${realTarget}`);
   const ttlSec = Math.max(60, Math.min(7200, Number(opts.ttlSec || DEFAULT_TTL_SEC)));
   const id = crypto.randomBytes(16).toString("hex");
   const now = Date.now();
   const entry = {
     id,
-    filePath,
-    name: path.basename(filePath),
+    filePath: realTarget,
+    name: path.basename(realTarget),
     size: st.size,
-    mime: opts.mime || guessMime(filePath),
-    kind: opts.kind || guessKind(filePath),
+    mime: opts.mime || guessMime(realTarget),
+    kind: opts.kind || guessKind(realTarget),
     createdAt: now,
     expiresAt: now + ttlSec * 1000
   };
@@ -90,14 +112,22 @@ export function getMedia(id) {
 
 export function resolvePublicOrigin(req, host, port) {
   if (process.env.PUBLIC_URL) {
-    return process.env.PUBLIC_URL.replace(/\/+$/, "");
+    try {
+      const parsed = new URL(process.env.PUBLIC_URL);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.origin;
+      }
+    } catch {}
   }
-  const fwdHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
-  const fwdProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
-  if (fwdHost) {
-    const isLocal = fwdHost.startsWith("127.0.0.1") || fwdHost.startsWith("localhost");
-    const proto = fwdProto || (isLocal ? "http" : "https");
-    return `${proto}://${fwdHost}`;
+  const rawHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+  const rawProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+  if (rawHost && SAFE_HOST_RE.test(rawHost)) {
+    const isLocal =
+      rawHost.startsWith("127.0.0.1") ||
+      rawHost.startsWith("localhost") ||
+      rawHost.startsWith("[::1]");
+    const proto = rawProto === "http" || rawProto === "https" ? rawProto : isLocal ? "http" : "https";
+    return `${proto}://${rawHost}`;
   }
   return `http://${host}:${port}`;
 }
@@ -126,8 +156,8 @@ function renderViewerHtml(entry) {
   let mediaEl = `<p class="note">Preview not available inline for this file type. Use the download button below.</p>`;
   if (entry.kind === "video") {
     mediaEl = `<video controls playsinline preload="metadata" src="${streamUrl}"></video>`;
-  } else if (entry.kind === "image") {
-    mediaEl = `<a href="${streamUrl}" target="_blank" rel="noopener"><img src="${streamUrl}" alt="${safeName}" /></a>`;
+  } else if (entry.kind === "image" && INLINE_SAFE_MIME.has(entry.mime)) {
+    mediaEl = `<a href="${streamUrl}" target="_blank" rel="noopener noreferrer"><img src="${streamUrl}" alt="${safeName}" /></a>`;
   } else if (entry.kind === "audio") {
     mediaEl = `<div class="audio-wrap"><audio controls preload="metadata" src="${streamUrl}"></audio></div>`;
   }
@@ -181,16 +211,33 @@ function renderViewerHtml(entry) {
 }
 
 function streamFile(req, res, entry, url) {
-  const st = fs.statSync(entry.filePath);
+  let realTarget;
+  let st;
+  try {
+    realTarget = safePath(entry.filePath);
+    st = fs.statSync(realTarget);
+    if (!st.isFile()) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end("Preview file unavailable.");
+    }
+  } catch {
+    store.delete(entry.id);
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end("Preview file unavailable.");
+  }
+
   const total = st.size;
-  const isDownload = url.searchParams.get("download") === "1";
-  const safeFile = entry.name.replace(/["\\\r\n]/g, "_");
+  const forceAttachment = !INLINE_SAFE_MIME.has(entry.mime);
+  const isDownload = forceAttachment || url.searchParams.get("download") === "1";
+  const safeFile = entry.name.replace(/["\\\r\n;]/g, "_");
   const baseHeaders = {
     "Content-Type": entry.mime,
     "Accept-Ranges": "bytes",
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
     "X-Robots-Tag": "noindex, nofollow",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; media-src 'self'",
     "Content-Disposition": `${isDownload ? "attachment" : "inline"}; filename="${safeFile}"`
   };
 
@@ -220,14 +267,14 @@ function streamFile(req, res, entry, url) {
       "Content-Length": chunkSize
     });
     if (req.method === "HEAD") return res.end();
-    const rs = fs.createReadStream(entry.filePath, { start, end });
+    const rs = fs.createReadStream(realTarget, { start, end });
     rs.on("error", () => { if (!res.headersSent) res.writeHead(500); res.end(); });
     return rs.pipe(res);
   }
 
   res.writeHead(200, { ...baseHeaders, "Content-Length": total });
   if (req.method === "HEAD") return res.end();
-  const rs = fs.createReadStream(entry.filePath);
+  const rs = fs.createReadStream(realTarget);
   rs.on("error", () => { if (!res.headersSent) res.writeHead(500); res.end(); });
   return rs.pipe(res);
 }
@@ -252,8 +299,10 @@ export function handleMediaRequest(req, res, url) {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Length": Buffer.byteLength(html),
       "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow",
-      "Referrer-Policy": "no-referrer"
+      "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'"
     });
     res.end(req.method === "HEAD" ? undefined : html);
     return true;

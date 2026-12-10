@@ -2,8 +2,9 @@
 # Studio & Termux Space Cleaner
 # Safe cleanup of temporary renders, caches, sequence frames, and legacy binaries.
 
-set -e
+set -euo pipefail
 
+STUDIO_ROOT="${STUDIO_ROOT:-/sdcard/SpaceStudio}"
 DRY_RUN=false
 CLEAN_WIP=false
 CLEAN_CACHES=false
@@ -33,8 +34,8 @@ for arg in "$@"; do
             echo ""
             echo "Options:"
             echo "  --dry-run, -n    Simulate cleanup without deleting files"
-            echo "  --final          Remove temporary frame_*.png and still_*.png sequences from project render/wip folders"
-            echo "  --wip            Clean project temporary WIP renders (/sdcard/SpaceStudio/projects/*/wip)"
+            echo "  --final          Remove temporary frame_*.png and still_*.png sequences from project folders"
+            echo "  --wip            Clean project temporary WIP renders ($STUDIO_ROOT/Projects/*/wip)"
             echo "  --caches         Clean NPM cache and system APT cache"
             echo "  --all, -a        Perform complete cleanup (temp + final frames + WIP + caches)"
             echo "  --help, -h       Show this help message"
@@ -48,7 +49,7 @@ for arg in "$@"; do
 done
 
 echo "================================================================="
-echo "                   SPACE STUDIO DISK CLEANER                     "
+echo "                   POCKET STUDIO DISK CLEANER                    "
 echo "================================================================="
 [ "$DRY_RUN" = true ] && echo "[MODE] DRY RUN (No files will be deleted)"
 echo ""
@@ -60,16 +61,23 @@ echo ""
 # 1. Clean Temporary Video Chunks & GWR Temp Files
 echo "--> Checking temporary video chunks and GWR artifacts..."
 TMP_FILES=()
-for f in "$HOME"/.tmp_gwr_*.mp4 "$HOME"/gwr_chunks/* "$PREFIX"/tmp/tmp_*; do
+shopt -s nullglob
+for f in "$HOME"/.tmp_gwr_*.mp4 "$HOME"/gwr_chunks/*; do
     [ -e "$f" ] && TMP_FILES+=("$f")
 done
+if [ -n "${PREFIX:-}" ] && [ -d "$PREFIX/tmp" ]; then
+    for f in "$PREFIX"/tmp/tmp_*; do
+        [ -e "$f" ] && TMP_FILES+=("$f")
+    done
+fi
+shopt -u nullglob
 
 if [ ${#TMP_FILES[@]} -gt 0 ]; then
     echo "Found ${#TMP_FILES[@]} temporary media file(s):"
     for f in "${TMP_FILES[@]}"; do
         ls -lh "$f" 2>/dev/null || echo "$f"
         if [ "$DRY_RUN" = false ]; then
-            rm -rf "$f"
+            rm -rf -- "$f"
         fi
     done
 else
@@ -79,12 +87,14 @@ echo ""
 
 # 2. Clean Legacy AGY Binaries
 echo "--> Checking old AGY binaries (~/.local/bin/agy.*.old)..."
-OLD_AGY=$(ls -1 "$HOME"/.local/bin/agy.*.old 2>/dev/null || true)
-if [ -n "$OLD_AGY" ]; then
-    for f in $OLD_AGY; do
+shopt -s nullglob
+OLD_AGY_FILES=("$HOME"/.local/bin/agy.*.old)
+shopt -u nullglob
+if [ ${#OLD_AGY_FILES[@]} -gt 0 ]; then
+    for f in "${OLD_AGY_FILES[@]}"; do
         ls -lh "$f"
         if [ "$DRY_RUN" = false ]; then
-            rm -f "$f"
+            rm -f -- "$f"
             echo "  Removed: $f"
         fi
     done
@@ -95,11 +105,16 @@ echo ""
 
 # 3. Clean Python bytecode caches (__pycache__)
 echo "--> Cleaning Python __pycache__ directories..."
-if [ "$DRY_RUN" = true ]; then
-    find "$HOME/lemo-opuscar" "$HOME/space-studio" -type d -name "__pycache__" 2>/dev/null | head -n 10 || true
-else
-    find "$HOME/lemo-opuscar" "$HOME/space-studio" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
-    echo "  Cleaned Python bytecode caches."
+PY_SEARCH=()
+[ -d "$HOME/lemo-opuscar" ] && PY_SEARCH+=("$HOME/lemo-opuscar")
+[ -d "$HOME/space-studio" ] && PY_SEARCH+=("$HOME/space-studio")
+if [ ${#PY_SEARCH[@]} -gt 0 ]; then
+    if [ "$DRY_RUN" = true ]; then
+        find "${PY_SEARCH[@]}" -type d -name "__pycache__" 2>/dev/null | head -n 10 || true
+    else
+        find "${PY_SEARCH[@]}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+        echo "  Cleaned Python bytecode caches."
+    fi
 fi
 echo ""
 
@@ -107,23 +122,22 @@ echo ""
 if [ "$CLEAN_FINAL" = true ]; then
     echo "--> Scanning for temporary frame_*.png and still_*.png sequences..."
     TARGET_PATHS=(
-        "/sdcard/SpaceStudio/projects"
+        "$STUDIO_ROOT/Projects"
+        "$STUDIO_ROOT/projects"
         "$HOME/lemo-opuscar/films"
         "$HOME/space-studio"
     )
     FRAME_COUNT=0
     for tpath in "${TARGET_PATHS[@]}"; do
         if [ -d "$tpath" ]; then
-            while IFS= read -r f; do
-                if [ -n "$f" ]; then
-                    FRAME_COUNT=$((FRAME_COUNT + 1))
-                    if [ "$DRY_RUN" = true ]; then
-                        echo "  [Dry Run] Would remove: $f"
-                    else
-                        rm -f "$f"
-                    fi
+            while IFS= read -r -d '' f; do
+                FRAME_COUNT=$((FRAME_COUNT + 1))
+                if [ "$DRY_RUN" = true ]; then
+                    echo "  [Dry Run] Would remove: $f"
+                else
+                    rm -f -- "$f"
                 fi
-            done < <(find "$tpath" -type f \( -name "frame_[0-9]*.png" -o -name "still_[0-9]*.png" \) 2>/dev/null || true)
+            done < <(find "$tpath" -type f \( -name "frame_[0-9]*.png" -o -name "still_[0-9]*.png" \) -print0 2>/dev/null || true)
         fi
     done
     if [ "$FRAME_COUNT" -eq 0 ]; then
@@ -136,16 +150,19 @@ fi
 
 # 5. Clean Project WIP renders (--wip or --all)
 if [ "$CLEAN_WIP" = true ]; then
-    echo "--> Checking /sdcard/SpaceStudio/projects/*/wip..."
-    WIP_DIRS=$(ls -d /sdcard/SpaceStudio/projects/*/wip 2>/dev/null || true)
-    if [ -n "$WIP_DIRS" ]; then
-        for d in $WIP_DIRS; do
-            WIP_FILES=$(find "$d" -type f 2>/dev/null || true)
+    echo "--> Checking $STUDIO_ROOT/{Projects,projects}/*/wip..."
+    shopt -s nullglob
+    WIP_DIRS=("$STUDIO_ROOT"/Projects/*/wip "$STUDIO_ROOT"/projects/*/wip)
+    shopt -u nullglob
+    if [ ${#WIP_DIRS[@]} -gt 0 ]; then
+        for d in "${WIP_DIRS[@]}"; do
+            [ -d "$d" ] || continue
+            WIP_FILES=$(find "$d" -mindepth 1 -print -quit 2>/dev/null || true)
             if [ -n "$WIP_FILES" ]; then
                 echo "  Found WIP files in $d:"
                 ls -lh "$d"
                 if [ "$DRY_RUN" = false ]; then
-                    rm -rf "${d:?}"/*
+                    find "$d" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
                     echo "  Cleared $d"
                 fi
             else
@@ -164,8 +181,8 @@ if [ "$CLEAN_CACHES" = true ]; then
     if [ "$DRY_RUN" = true ]; then
         echo "  [Dry Run] Would run: npm cache clean --force && apt-get clean"
     else
-        command -v npm >/dev/null && npm cache clean --force 2>/dev/null || true
-        command -v apt-get >/dev/null && apt-get clean 2>/dev/null || true
+        command -v npm >/dev/null 2>&1 && npm cache clean --force 2>/dev/null || true
+        command -v apt-get >/dev/null 2>&1 && apt-get clean 2>/dev/null || true
         echo "  Package caches cleared."
     fi
     echo ""
@@ -176,13 +193,12 @@ echo "================================================================="
 echo " Cleanup complete."
 echo " Storage available: $FREE_AFTER (Was: $FREE_BEFORE)"
 
-# Storage threshold check: Warn if free space is under 15GB
 FREE_KB=$(df -k "$HOME" | awk 'NR==2 {print $4}')
-MIN_KB=$((15 * 1024 * 1024)) # 15 GB in KB
+MIN_KB=$((15 * 1024 * 1024))
 if [ "$FREE_KB" -lt "$MIN_KB" ]; then
     echo ""
-    echo "⚠️  WARNING: Storage space is under 15 GB! ($FREE_AFTER remaining)"
-    echo "   Consider archiving older projects using: studio-archive <project-slug>"
+    echo "WARNING: Storage space is under 15 GB ($FREE_AFTER remaining)."
+    echo "Consider archiving older projects using: studio-bridge offload <project-slug>"
     echo "================================================================="
 else
     echo " Storage status: Healthy (>= 15 GB free)"

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 
@@ -9,41 +10,135 @@ export const TOKEN_FILE = path.join(BRIDGE_DIR, ".token");
 export const AUDIT_LOG = path.join(BRIDGE_DIR, "audit.log");
 export const PROTECTED_TMUX = new Set(["mcp-server", "mcp-tunnel"]);
 
-const ALLOWED_ROOTS = [
+const RAW_ALLOWED_ROOTS = [
   HOME,
+  process.env.STUDIO_ROOT,
   "/sdcard",
   "/storage/emulated/0",
-  "/data/data/com.termux/files/usr/tmp"
-];
+  "/data/data/com.termux/files/usr/tmp",
+  process.env.TMPDIR,
+  os.tmpdir()
+].filter(Boolean);
+
+function safeRealpath(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return null;
+  }
+}
+
+export const ALLOWED_ROOTS_REAL = Array.from(
+  new Set(RAW_ALLOWED_ROOTS.map(safeRealpath).filter(Boolean))
+);
+
+export const BRIDGE_DIR_REAL = safeRealpath(BRIDGE_DIR) || path.resolve(BRIDGE_DIR);
+export const TOKEN_FILE_REAL = safeRealpath(TOKEN_FILE) || path.join(BRIDGE_DIR_REAL, ".token");
+
+function isWithinDir(targetPath, dirPath) {
+  return targetPath === dirPath || targetPath.startsWith(dirPath + path.sep);
+}
+
+function pathOrLinkExists(p) {
+  try {
+    fs.lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const BLOCKED_CMD = [
   /\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s+)*(\/|~|\$HOME|\/sdcard|\/storage\/emulated\/0)(\s|$)/,
   /\brm\b.*\.token\b/,
   /\b(mkfs|dd\s+if=|reboot|shutdown|poweroff)\b/,
   /:\(\)\s*\{.*:\|:&\s*\}\s*;:/,
-  /\btmux\s+(kill-server|kill-session\s+-t\s+(mcp-server|mcp-tunnel))\b/,
-  /\b(pkill|killall)\s+(-9\s+)?(node|cloudflared|tmux)\b/
+  /\btmux\s+kill-server\b/,
+  /\btmux\s+(kill-session|kill-pane|kill-window)\b.*(?:-t\s*=?(?:mcp-server|mcp-tunnel|mcp-s|mcp-t|%0)\b|\b(?:mcp-server|mcp-tunnel)\b)/,
+  /\b(pkill|killall)\b.*\b(node|cloudflared|tmux|server\.mjs|mcp-server|mcp-tunnel)\b/,
+  /\bkill\b.*(mcp-server|mcp-tunnel|server\.mjs|cloudflared)/
 ];
 
 export function safePath(input = "~") {
   const expanded = String(input).replace(/^~(?=\/|$)/, HOME);
-  const resolved = path.resolve(HOME, expanded);
-  if (resolved === TOKEN_FILE) throw new Error("Access to .token is blocked");
-  const ok = ALLOWED_ROOTS.some((r) => resolved === r || resolved.startsWith(r + "/"));
+  const lexical = path.resolve(HOME, expanded);
+
+  const suffixParts = [];
+  let cur = lexical;
+  while (!pathOrLinkExists(cur)) {
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    suffixParts.unshift(path.basename(cur));
+    cur = parent;
+  }
+
+  let realBase;
+  try {
+    realBase = fs.realpathSync(cur);
+  } catch {
+    throw new Error(`Cannot resolve path safely: ${lexical}`);
+  }
+
+  const resolved = suffixParts.length > 0 ? path.join(realBase, ...suffixParts) : realBase;
+
+  if (resolved === TOKEN_FILE_REAL || resolved === path.resolve(TOKEN_FILE)) {
+    throw new Error("Access to .token is blocked");
+  }
+  if (isWithinDir(resolved, BRIDGE_DIR_REAL) || isWithinDir(lexical, path.resolve(BRIDGE_DIR))) {
+    throw new Error("Access inside mcp-bridge directory is blocked");
+  }
+
+  const ok = ALLOWED_ROOTS_REAL.some((root) => isWithinDir(resolved, root));
   if (!ok) throw new Error(`Path outside allowed roots: ${resolved}`);
   return resolved;
 }
 
-export function assertSafeCmd(cmd) {
-  for (const re of BLOCKED_CMD) {
-    if (re.test(cmd)) throw new Error(`Blocked by safety guard: ${re}`);
+export function assertShellEnabled() {
+  const v = String(process.env.DISABLE_SHELL || "").trim().toLowerCase();
+  if (v === "1" || v === "true" || v === "yes") {
+    throw new Error("Shell execution is disabled (DISABLE_SHELL=1)");
   }
 }
 
-export function assertNotProtectedSession(target) {
-  const sess = String(target || "").split(":")[0].trim();
-  if (PROTECTED_TMUX.has(sess)) {
-    throw new Error(`Refused: tmux session '${sess}' is protected`);
+export function assertSafeCmd(cmd) {
+  const raw = String(cmd || "");
+  const normalized = raw.replace(/\\(["'\\])/g, "$1").replace(/['"]/g, "");
+  for (const re of BLOCKED_CMD) {
+    if (re.test(raw) || re.test(normalized)) {
+      throw new Error(`Blocked by safety guard: ${re}`);
+    }
+  }
+}
+
+function isProtectedSessionName(name) {
+  const clean = String(name || "").replace(/^=/, "").trim();
+  if (!clean) return false;
+  for (const prot of PROTECTED_TMUX) {
+    if (clean === prot) return true;
+    if (!clean.startsWith("%") && !clean.startsWith("@") && prot.startsWith(clean)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export async function assertNotProtectedSession(target) {
+  const raw = String(target || "").trim();
+  if (!raw || raw.startsWith("-")) {
+    throw new Error("Invalid tmux target");
+  }
+  const sessPart = raw.split(/[:.]/)[0].trim();
+  if (isProtectedSessionName(sessPart)) {
+    throw new Error(`Refused: tmux session '${sessPart}' is protected`);
+  }
+  const res = await execAsync("tmux", ["display-message", "-p", "-t", raw, "#{session_name}"], {
+    timeout: 5000
+  });
+  if (res.ok) {
+    const actualSession = res.stdout.trim();
+    if (PROTECTED_TMUX.has(actualSession)) {
+      throw new Error(`Refused: tmux session '${actualSession}' is protected`);
+    }
   }
 }
 

@@ -1,10 +1,10 @@
-#!/data/data/com.termux/files/usr/bin/bash
-SESSION="threshold-v3"
+#!/usr/bin/env bash
+SESSION="${COLAB_SESSION:-pocket-studio}"
 CLI="colab --auth oauth2"
 
-case "$1" in
+case "${1:-}" in
   "")
-    STATUS_OUT="$($CLI status -s "$SESSION" 2>&1)"
+    STATUS_OUT="$($CLI status -s "$SESSION" 2>&1 || true)"
     if echo "$STATUS_OUT" | grep -qiE "not found|no active"; then
       echo ">>> Starting Colab Tesla T4 session: $SESSION"
       $CLI new -s "$SESSION" --gpu T4 || exit 1

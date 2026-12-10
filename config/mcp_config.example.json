@@ -2,7 +2,7 @@
   "mcpServers": {
     "threejs-devtools-mcp": {
       "command": "npx",
-      "args": ["-y", "threejs-devtools-mcp"],
+      "args": ["-y", "threejs-devtools-mcp@0.5.0"],
       "env": {
         "HEADLESS": "true",
         "CHROME_PATH": "/data/data/com.termux/files/home/bin/chromium-turnip",

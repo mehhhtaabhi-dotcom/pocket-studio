@@ -1,8 +1,109 @@
 import fs from "node:fs";
 import path from "node:path";
-import { HOME, BRIDGE_DIR, safePath, audit, clip, textResult } from "../lib/guard.mjs";
+import { StringDecoder } from "node:string_decoder";
+import {
+  HOME, BRIDGE_DIR, BRIDGE_DIR_REAL, ALLOWED_ROOTS_REAL,
+  safePath, audit, clip, textResult
+} from "../lib/guard.mjs";
 
-const PROTECTED_DIRS = new Set([HOME, "/sdcard", "/storage/emulated/0", BRIDGE_DIR]);
+const MAX_READ_BYTES = 2 * 1024 * 1024; // 2 MB cap per fs_read / fs_patch call
+
+const PROTECTED_DIRS = new Set([
+  HOME,
+  "/sdcard",
+  "/storage/emulated/0",
+  BRIDGE_DIR,
+  BRIDGE_DIR_REAL,
+  ...ALLOWED_ROOTS_REAL
+]);
+
+function readTextRange(filePath, fileSize, startLine, endLine) {
+  return new Promise((resolve, reject) => {
+    const s = Math.max(1, Math.trunc(Number(startLine) || 1));
+    const e = Math.min(s + 2000, Math.max(s, Math.trunc(Number(endLine) || 200)));
+    const decoder = new StringDecoder("utf8");
+    const rs = fs.createReadStream(filePath, { highWaterMark: 64 * 1024 });
+
+    let bytesRead = 0;
+    let carry = "";
+    let lineNo = 0;
+    const selected = [];
+    let isBinary = false;
+    let hitByteCap = false;
+    let stoppedEarly = false;
+    let settled = false;
+
+    function pushLine(line) {
+      lineNo += 1;
+      if (lineNo >= s && lineNo <= e) {
+        selected.push(line);
+      }
+    }
+
+    function finish() {
+      if (settled) return;
+      settled = true;
+      if (isBinary) {
+        return resolve({
+          ok: false,
+          error: "Refused to read binary file with fs_read; use preview_media or shell tools."
+        });
+      }
+      if (!stoppedEarly && !hitByteCap) {
+        const tail = carry + decoder.end();
+        pushLine(tail);
+      }
+      if (hitByteCap && selected.length === 0) {
+        return resolve({
+          ok: false,
+          error: `File exceeds ${MAX_READ_BYTES} byte read cap before start_line ${s}`
+        });
+      }
+      const actualEnd = selected.length > 0 ? s + selected.length - 1 : Math.min(e, lineNo);
+      resolve({
+        ok: true,
+        total_lines: stoppedEarly || hitByteCap ? null : lineNo,
+        truncated_by_size: hitByteCap || undefined,
+        start_line: s,
+        end_line: actualEnd,
+        content: clip(selected.join("\n"))
+      });
+    }
+
+    rs.on("data", (chunk) => {
+      if (bytesRead === 0 && chunk.includes(0)) {
+        isBinary = true;
+        rs.destroy();
+        return;
+      }
+      bytesRead += chunk.length;
+      const text = carry + decoder.write(chunk);
+      const parts = text.split("\n");
+      carry = parts.pop() ?? "";
+      for (const line of parts) {
+        pushLine(line);
+      }
+
+      if (fileSize > MAX_READ_BYTES && lineNo >= e) {
+        stoppedEarly = true;
+        rs.destroy();
+        return;
+      }
+      if (bytesRead >= MAX_READ_BYTES) {
+        hitByteCap = true;
+        rs.destroy();
+      }
+    });
+
+    rs.on("close", finish);
+    rs.on("end", finish);
+    rs.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+  });
+}
 
 export const fsTools = [
   {
@@ -18,9 +119,10 @@ export const fsTools = [
     },
     handler: async ({ path: dir = "~", show_hidden = false, max_entries = 200 }) => {
       const target = safePath(dir);
+      const limit = Math.max(1, Math.min(Number(max_entries) || 200, 500));
       const entries = fs.readdirSync(target, { withFileTypes: true })
         .filter((e) => show_hidden || !e.name.startsWith("."))
-        .slice(0, Math.min(max_entries, 500))
+        .slice(0, limit)
         .map((e) => {
           const full = path.join(target, e.name);
           let size = 0, mtime = "";
@@ -49,15 +151,17 @@ export const fsTools = [
     },
     handler: async ({ path: file, start_line = 1, end_line = 200 }) => {
       const target = safePath(file);
-      const lines = fs.readFileSync(target, "utf8").split("\n");
-      const s = Math.max(1, start_line);
-      const e = Math.min(lines.length, Math.max(s, end_line));
+      const st = fs.statSync(target);
+      if (!st.isFile()) return textResult({ error: `Not a regular file: ${target}` }, true);
+      const res = await readTextRange(target, st.size, start_line, end_line);
+      if (!res.ok) return textResult({ error: res.error, path: target, size_bytes: st.size }, true);
       return textResult({
         path: target,
-        total_lines: lines.length,
-        start_line: s,
-        end_line: e,
-        content: clip(lines.slice(s - 1, e).join("\n"))
+        total_lines: res.total_lines,
+        ...(res.truncated_by_size ? { truncated_by_size: true } : {}),
+        start_line: res.start_line,
+        end_line: res.end_line,
+        content: res.content
       });
     }
   },
@@ -75,11 +179,12 @@ export const fsTools = [
     },
     handler: async ({ path: file, content, append = false }) => {
       const target = safePath(file);
+      const text = String(content ?? "");
       fs.mkdirSync(path.dirname(target), { recursive: true });
-      if (append) fs.appendFileSync(target, content, "utf8");
-      else fs.writeFileSync(target, content, "utf8");
-      audit("fs_write", { target, append, bytes: Buffer.byteLength(content) });
-      return textResult({ ok: true, path: target, append, bytes: Buffer.byteLength(content) });
+      if (append) fs.appendFileSync(target, text, "utf8");
+      else fs.writeFileSync(target, text, "utf8");
+      audit("fs_write", { target, append, bytes: Buffer.byteLength(text) });
+      return textResult({ ok: true, path: target, append, bytes: Buffer.byteLength(text) });
     }
   },
   {
@@ -97,6 +202,12 @@ export const fsTools = [
     },
     handler: async ({ path: file, find, replace, replace_all = false }) => {
       const target = safePath(file);
+      const st = fs.statSync(target);
+      if (!st.isFile()) return textResult({ error: `Not a regular file: ${target}` }, true);
+      if (st.size > MAX_READ_BYTES) {
+        return textResult({ error: `File exceeds ${MAX_READ_BYTES} byte fs_patch limit`, path: target }, true);
+      }
+      if (!find) return textResult({ error: "find must be a non-empty string", path: target }, true);
       const raw = fs.readFileSync(target, "utf8");
       const count = raw.split(find).length - 1;
       if (count === 0) return textResult({ error: "Pattern not found", path: target }, true);
@@ -128,6 +239,7 @@ export const fsTools = [
         fs.mkdirSync(src, { recursive: true });
       } else if (action === "mv") {
         if (!dest) throw new Error("dest is required for mv");
+        if (PROTECTED_DIRS.has(src)) throw new Error(`Refused to move protected dir: ${src}`);
         const dst = safePath(dest);
         fs.mkdirSync(path.dirname(dst), { recursive: true });
         fs.renameSync(src, dst);
