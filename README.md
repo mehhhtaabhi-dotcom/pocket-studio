@@ -150,11 +150,11 @@ Pocket Studio is designed to run on a wide range of Android smartphones — **yo
 
 | Folder / File | What's Inside |
 | :--- | :--- |
-| `mcp-bridge/` | Node.js Streamable HTTP MCP server (`127.0.0.1:8765`, **v2.1.0**, **18 guarded Termux tools** including `preview_media`), `lib/guard.mjs`, `lib/mediaStore.mjs`, `runners.example.json`, and `start-bridge.sh`. |
+| `mcp-bridge/` | Node.js Streamable HTTP MCP server (**v2.1.0**, **18 tools** including `preview_media`), `runners.example.json`, and the `start-bridge.sh` launcher. |
 | `bin/` | Portable Termux/Linux GPU & pipeline wrappers: `chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`. |
 | `studio-os/` | The self-healing Studio OS brain: `AGENTS.md` (5-Gate protocol & 6-folder project contract), `experience.md` (real Termux/Turnip/FFmpeg lessons learned), `ESCALATION.template.md`, and `SOUNDBOX_PLAYBOOK.md`. |
 | `vfx-kit/` | Lightweight ESM VFX/shader kit build configuration (`package.json`, `build-kit.mjs`). |
-| `config/` | Sanitized configuration templates (`mcp_config.example.json`, confirmation-first `agy-settings.example.json`). |
+| `config/` | Sanitized configuration templates (`mcp_config.example.json`, `agy-settings.example.json`). |
 | `assets/` | Visual branding assets (`banner.svg`). |
 
 ---
@@ -203,7 +203,7 @@ You can get Pocket Studio running on Android in **three simple phases**:
    ```
    *(Optional: edit `~/space-studio/mcp-bridge/runners.json` if any binary paths differ on your device.)*
 6. **Configure `agy` (optional):**
-   - Copy `config/agy-settings.example.json` as a confirmation-first starting template *(you can customize permissions and trusted workspaces to fit your workflow)*.
+   - Copy `config/agy-settings.example.json` as a confirmation-first starting template *(customize permissions and trusted workspaces to fit your workflow)*.
    - Copy `config/mcp_config.example.json` to `~/.gemini/config/mcp_config.json`, replace `YOUR_GITHUB_FINE_GRAINED_PAT` with your own fine-grained PAT, and lock permissions:
      ```bash
      chmod 600 ~/.gemini/config/mcp_config.json
@@ -225,9 +225,9 @@ Use `start-bridge.sh` to acquire an Android wake-lock, start the local MCP serve
 
 What this script automates for you:
 - Acquires `termux-wake-lock` so Android doesn't pause Termux in the background.
-- Generates a random 32-character `.token` (`chmod 600`) on first run.
-- Starts `node server.mjs` inside a detached `tmux` session named **`mcp-server`** (`127.0.0.1:8765`) and verifies `/health`.
-- Starts `cloudflared` inside a detached `tmux` session named **`mcp-tunnel`** pointing at your local port (`127.0.0.1:8765`).
+- Generates a private local token (`chmod 600`) on first run.
+- Starts the local MCP server inside a detached `tmux` session (`mcp-server`) and checks `/health`.
+- Opens an HTTPS Cloudflare Quick Tunnel inside a detached `tmux` session (`mcp-tunnel`).
 - Prints (and with `--copy`, copies to your Android clipboard) your private connector URL:
   ```text
   https://<your-tunnel-host>/<YOUR_TOKEN>/mcp
@@ -238,9 +238,9 @@ What this script automates for you:
 2. Select **Add custom MCP server / connector**.
 3. Enter your details:
    - **Name:** `Pocket Studio MCP`
-   - **Server URL (Path-Token Auth — Easiest for Gemini):** Paste `https://<your-tunnel-host>/<YOUR_TOKEN>/mcp` printed by `start-bridge.sh`.
-   - **Authentication:** `None` *(the secret token in the path authenticates each request)*.
-   - **Preferred When Custom Headers Are Supported:** Use `https://<your-tunnel-host>/mcp` with header `Authorization: Bearer <YOUR_TOKEN>`.
+   - **Server URL (Easiest for Gemini):** Paste `https://<your-tunnel-host>/<YOUR_TOKEN>/mcp` printed by `start-bridge.sh`.
+   - **Authentication:** `None` *(the private token in the URL authenticates each request)*.
+   - **Clients Supporting Custom Headers:** Use `https://<your-tunnel-host>/mcp` with header `Authorization: Bearer <YOUR_TOKEN>`.
 4. Save and toggle the connector **ON**.
 
 ### Step 3: Verify Your Live Connection
@@ -263,7 +263,7 @@ Gemini will respond with your Termux binaries, free storage, battery %, and RAM 
 | Command | Action |
 | :--- | :--- |
 | `~/space-studio/mcp-bridge/start-bridge.sh` | Start wake-lock, `mcp-server`, and `mcp-tunnel` (safe to re-run; skips already running sessions). |
-| `~/space-studio/mcp-bridge/start-bridge.sh status` | Check server health (`v2.1.0`, `18` tools) and tunnel state without exposing your secret token. |
+| `~/space-studio/mcp-bridge/start-bridge.sh status` | Check server health (`v2.1.0`, `18` tools) and tunnel state without exposing your private token. |
 | `~/space-studio/mcp-bridge/start-bridge.sh url --copy` | Print and copy the active Gemini Connector URL to your clipboard. |
 | `~/space-studio/mcp-bridge/start-bridge.sh reload-server` | Reload **only** `mcp-server` after code edits while keeping your existing `mcp-tunnel` URL intact. |
 | `~/space-studio/mcp-bridge/start-bridge.sh restart` | Restart both tmux sessions and issue a fresh tunnel URL. |
@@ -284,9 +284,9 @@ Everything works out of the box with sensible Android Termux defaults — set th
 | `STUDIO_REMOTE` | `spacestudio:` / `gdrive:SpaceStudio` | Default `rclone` remote used by `studio-bridge` and `studio-new-project`. |
 | `COLAB_SESSION` | `pocket-studio` | Session name used by `bin/Colab`. |
 | `PUBLIC_URL` | *(auto-detected)* | Fixed public HTTPS origin when running behind a Cloudflare Named Tunnel or custom domain. |
-| `ALLOWED_HOSTS` | *(localhost &amp; Quick Tunnel)* | Comma-separated extra hostnames (supports `*.example.com`) permitted to reach the MCP server. |
-| `DISABLE_SHELL` | *(unset / enabled)* | Set `DISABLE_SHELL=1` to run the MCP bridge in file &amp; media-preview mode without shell execution. |
-| `SOUNDBOX_TOKEN` | *(read from `.soundbox_live.env`)* | Optional env-var token input for `bin/soundbox-live`. |
+| `ALLOWED_HOSTS` | *(localhost &amp; Quick Tunnel)* | Comma-separated extra hostnames (supports `*.example.com`) for custom tunnel domains. |
+| `DISABLE_SHELL` | *(unset / enabled)* | Set `DISABLE_SHELL=1` to run the bridge in file &amp; media-preview mode without shell execution. |
+| `SOUNDBOX_TOKEN` | *(read from local env file)* | Optional env-var token input for `bin/soundbox-live`. |
 
 </details>
 
@@ -294,7 +294,7 @@ Everything works out of the box with sensible Android Termux defaults — set th
 
 ## 🔍 Pocket Studio MCP v2.1 (18 Tools)
 
-Pocket Studio MCP exposes **18 guarded tools** so Gemini can safely operate your Termux studio while protecting your bridge credentials and active server/tunnel sessions.
+Pocket Studio MCP exposes **18 tools** so Gemini can operate your Termux studio smoothly from chat.
 
 <details>
 <summary><b>🧰 View All 18 Tools &amp; How <code>preview_media</code> Works</b></summary>
@@ -303,18 +303,18 @@ Pocket Studio MCP exposes **18 guarded tools** so Gemini can safely operate your
 
 | Category | Tools | Purpose |
 | :--- | :--- | :--- |
-| **Filesystem (5)** | `fs_list`, `fs_read`, `fs_write`, `fs_patch`, `fs_manage` | Browse, read, edit, and organize project files safely inside your allowed workspace roots. |
-| **Shell & Runners (6)** | `run_cmd`, `check_studio_env`, `dispatch_task`, `list_tasks`, `check_task`, `kill_task` | Run guarded bash pipelines or launch long background renders (`agy`, `colab`, `kaggle`, `blender`, `hyperframes`, `ffmpeg`) in detached `tmux` jobs. |
-| **tmux Control (3)** | `tmux_list`, `tmux_read`, `tmux_send` | Monitor live render panes and interact with running sessions (protected bridge sessions excluded). |
+| **Filesystem (5)** | `fs_list`, `fs_read`, `fs_write`, `fs_patch`, `fs_manage` | Browse, read, edit, and organize project files inside your workspace roots. |
+| **Shell & Runners (6)** | `run_cmd`, `check_studio_env`, `dispatch_task`, `list_tasks`, `check_task`, `kill_task` | Run bash pipelines or launch long background renders (`agy`, `colab`, `kaggle`, `blender`, `hyperframes`, `ffmpeg`) in detached `tmux` jobs. |
+| **tmux Control (3)** | `tmux_list`, `tmux_read`, `tmux_send` | Monitor live render panes and interact with running sessions. |
 | **Android Device (3)** | `device_status`, `device_notify`, `clipboard_io` | Check phone battery/thermals/RAM/storage, trigger Android notifications/toasts, and sync clipboard. |
 | **In-Chat Media Preview (1)** | **`preview_media`** | Inspect generated images, videos, and audio right inside Gemini chat without opening File Manager or Gallery! |
 
 ### How `preview_media` Works
 Ask Gemini: *"Preview `/sdcard/SpaceStudio/Projects/.../06_Render/master.mp4`"*
 - **Images (`.png`, `.jpg`, `.jpeg`, `.webp`):** Downscales via `ffmpeg` (max `1024px` JPEG) into an inline MCP image + `ffprobe` stats + expiring full-res HTTPS viewer link.
-- **Videos (`.mp4`, `.mov`, `.webm`, `.mkv`):** Generates a fast **3×3 keyframe contact sheet** (`mode: "auto"` / `"contact_sheet"`) or any exact single frame (`mode: "frame", timestamp_sec: 12`), returns `ffprobe` video/audio stats, and opens a dark mobile-friendly HTML5 `<video controls playsinline>` player backed by full **HTTP `206` byte-range scrubbing**.
+- **Videos (`.mp4`, `.mov`, `.webm`, `.mkv`):** Generates a fast **3×3 keyframe contact sheet** (`mode: "auto"` / `"contact_sheet"`) or any exact single frame (`mode: "frame", timestamp_sec: 12`), returns `ffprobe` video/audio stats, and opens a dark mobile-friendly HTML5 `<video controls playsinline>` player with smooth byte-range scrubbing.
 - **Audio (`.wav`, `.mp3`, `.m4a`, `.flac`, `.ogg`):** Generates an `ffmpeg` `showwavespic` waveform preview + `ffprobe` specs + HTML5 `<audio>` player link.
-- **Ephemeral Links:** Preview links use random 128-bit hex IDs (`/view/<id>`, `/stream/<id>`) that auto-expire (`ttl_minutes`: default `30`, max `120`) and never expose your master `.token` or raw filesystem paths.
+- **Expiring Links:** Preview links expire automatically (`ttl_minutes`: default `30`, max `120`) and never include your bridge token or local filesystem paths.
 
 </details>
 
@@ -342,11 +342,11 @@ To keep solo smartphone productions consistent and crash-resistant, Pocket Studi
 ## 🔐 Security & Privacy
 
 > [!IMPORTANT]
-> **Best Practices for Your Device & Credentials:**
-> - **Keep credentials private:** Never commit `.token`, `.env`, `audit.log`, `rclone.conf`, SSH private keys, live `~/.gemini/config/mcp_config.json`, or active Cloudflare Quick Tunnel URLs (all local secret files are excluded in `.gitignore`).
-> - **Prefer header auth where supported:** Use `Authorization: Bearer <YOUR_TOKEN>` in MCP clients that support custom headers (Gemini Custom Connectors can continue using the private path-token URL printed by `start-bridge.sh`).
-> - **Run only when needed:** Stop the bridge with `start-bridge.sh stop` when you finish a session, and rotate `.token` if a connector URL is ever shared or captured in a screenshot.
-> - **Safer defaults:** `config/agy-settings.example.json` ships with confirmation-first settings (`"ask"`), and Termux GPU flags are isolated to Android Termux automatically.
+> **Standard Best Practices:**
+> - **Keep credentials private:** Never commit local secrets, tokens, SSH keys, cloud credentials, or active tunnel URLs (standard secret files are ignored via `.gitignore`).
+> - **Prefer header auth where supported:** Use `Authorization: Bearer <YOUR_TOKEN>` in MCP clients that support custom headers (Gemini Custom Connectors can continue using the private connector URL printed by `start-bridge.sh`).
+> - **Stop when idle:** Run `start-bridge.sh stop` when you finish a session, and regenerate your local token if a connector URL is ever shared or captured in a screenshot.
+> - **Confirmation-first templates:** `config/agy-settings.example.json` starts in confirmation mode (`"ask"`), which you can customize to match your workflow.
 
 ---
 
