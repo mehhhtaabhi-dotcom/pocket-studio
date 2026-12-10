@@ -18,8 +18,8 @@
   <a href="#-proven-result-made-100-with-pocket-studio"><b>Watch Proof</b></a> &nbsp;&bull;&nbsp;
   <a href="#-how-it-works-in-5-seconds"><b>Architecture</b></a> &nbsp;&bull;&nbsp;
   <a href="#-creative--technical-stack"><b>Full Stack</b></a> &nbsp;&bull;&nbsp;
-  <a href="#-quick-start-for-beginners"><b>Beginner Setup</b></a> &nbsp;&bull;&nbsp;
-  <a href="#-5-gate-production-os"><b>5-Gate OS</b></a>
+  <a href="#-minimum-android-specs--chipset-compatibility"><b>Android Specs</b></a> &nbsp;&bull;&nbsp;
+  <a href="#-quick-start-for-beginners"><b>Beginner Setup</b></a>
 </p>
 
 </div>
@@ -116,9 +116,33 @@ Every department of a real film studio is mapped to lightweight, smartphone-frie
 | :--- | :--- | :--- |
 | **🌌 3D & Video Visuals** | **Three.js**, **HyperFrames**, **Remotion**, **Blender** (Turnip/Vulkan GPU on Termux + **Google Colab / Kaggle T4** GPU offload), **FFmpeg**, **Google Flow (Veo 3.1)**, **Canva** | Deterministic code-driven 3D space scenes, smooth camera choreography, shader-based nebulae/black holes, cloud-rendered Cycles shots when heavy raytracing is needed, plus generative visuals and thumbnails. |
 | **🔊 Sound Design (SFX & Foley)** | **Earshot** (CPU procedural SFX on Termux), **Soundbox / Mirli** (AI SFX & ambience on Colab T4 via MCP), **FFmpeg** (`-14.0 LUFS` mastering) | Custom sci-fi impacts, swells, and organic ambience generated without hunting generic stock libraries, then loudness-mastered cleanly to YouTube specs (`-14.0 LUFS`, `-1.5 dBTP`). |
-| **🎵 Music & Film Scoring** | **Google Flow Music (Lyria 3.5)**, **FL Studio Mobile** | Atmospheric documentary drones, pulse synthesizers, and narrative chapter cues sculpted around dialogue with intentional moments of acoustic silence. |
+| **🎵 Music & Film Scoring** | **Google Flow Music (Lyria 3.5)** | Atmospheric documentary drones, pulse synthesizers, and narrative chapter cues sculpted around dialogue with intentional moments of acoustic silence. |
 | **🎙️ Voiceover & Subtitles** | **Google AI Studio Speech Playground (Gemini TTS)** + automated FFmpeg subtitle burn-in | Emotionally paced documentary narration paired with crisp, readable 3–4 word captions locked to frame-accurate timestamps. |
 | **🤖 Automation & Remote Control** | **Gemini App**, **Pocket Studio MCP v2.1 (18 tools)**, **Antigravity CLI (`agy`)**, **tmux**, **Cloudflare Tunnel** | Full hands-free orchestration from Gemini chat — file editing, background job dispatch, battery/storage checks, Android toast notifications, and instant `preview_media` inspection. |
+
+### 🧩 Make It Yours — Extendable & No Fixed Workflow
+
+> [!TIP]
+> **There is no fixed workflow in Pocket Studio!** Treat this repository as a modular starting kit, not a rigid rulebook.
+> - **Upgrade Anytime with Skills, Connectors & Plugins:** Beyond the tools listed above, you can install additional **skills**, **MCP connectors** (such as GitHub, Canva, Google Workspace, Soundbox/Mirli, or your own custom servers), and **plugins** on both **`agy`** and the **Gemini App** to unlock new superpowers.
+> - **Customize Everything to Fit Your Style:** Swap renderers, audio generators, editing tools, folder layouts, or production gates however you like — whether you create 3D space documentaries, 2D motion explainers, music visualizers, podcasts, or automated coding workflows.
+
+---
+
+## 📱 Minimum Android Specs & Chipset Compatibility
+
+Pocket Studio is designed to run on a wide range of Android smartphones — **you don't need a flagship gaming phone**, and it works across both **Snapdragon** and **non-Snapdragon** devices:
+
+| Requirement | Minimum | Recommended | Notes |
+| :--- | :--- | :--- | :--- |
+| **Android Version** | Android 10 (64-bit `arm64-v8a`) | Android 12 – 15+ | Install **Termux** & **Termux:API** from F-Droid or GitHub. |
+| **RAM** | **6 GB** | **8 GB – 12 GB+** | Keeps Node.js, headless Chromium, `agy`, and FFmpeg running smoothly without background kills. |
+| **Free Storage** | **10 GB** | **20 GB+** | Covers Termux packages, Chromium/Blender binaries, intermediate frames, and mastered renders. |
+| **Snapdragon Devices (Adreno GPU)** | Snapdragon 6xx / 7xx / 8xx | Snapdragon 870 / 8xx / 8 Gen series | **Best local 3D performance:** supports open-source **Mesa Turnip/Vulkan** hardware acceleration (`chromium-turnip`, `blender-gpu`) directly inside Termux. |
+| **Other Chipsets (MediaTek, Exynos, Tensor, etc.)** | Any 64-bit octa-core SoC | Mid-range or higher (Dimensity, Tensor, Exynos) | **Fully supported!** Run the entire MCP bridge, `agy`, FFmpeg, Earshot, and lightweight 2D/CPU renders locally, and offload heavy 3D/Cycles/AI SFX jobs to **free Cloud GPUs (Google Colab / Kaggle T4)** or use Chromium CPU (`SwiftShader`) fallback where Turnip isn't available. |
+
+> [!NOTE]
+> **Stability Tip for Android 12+:** Disable battery optimization for Termux (set to *Unrestricted*), use `start-bridge.sh` to hold `termux-wake-lock`, and if Android aggressively terminates background Termux shells, disable the **Phantom Process Killer** in Developer Options (`Disable child process restrictions`).
 
 ---
 
@@ -278,7 +302,7 @@ Ask Gemini: *"Preview `/sdcard/SpaceStudio/Projects/.../06_Render/master.mp4`"*
 
 ## 🚦 5-Gate Production OS
 
-To keep solo smartphone productions consistent and crash-resistant, Pocket Studio follows a 5-Gate Production OS defined in `studio-os/AGENTS.md`:
+To keep solo smartphone productions consistent and crash-resistant, Pocket Studio follows a 5-Gate Production OS defined in `studio-os/AGENTS.md` *(fully customizable — adapt or skip gates to fit your own projects)*:
 
 <details>
 <summary><b>📋 Expand the 5-Gate Studio Workflow</b></summary>
