@@ -131,7 +131,7 @@ Every department of a real film studio is mapped to lightweight, smartphone-frie
 
 ## 📱 Minimum Android Specs & Chipset Compatibility
 
-Pocket Studio is designed to run on a wide range of Android smartphones — **you don't need a flagship gaming phone**, and it works across both **Snapdragon** and **non-Snapdragon** devices:
+Pocket Studio is designed to run on a wide range of Android smartphones — **you don't need a flagship gaming phone**, and it works across both **Snapdragon** and **non-Snapdragon** devices (and also runs on standard Linux/macOS machines):
 
 | Requirement | Minimum | Recommended | Notes |
 | :--- | :--- | :--- | :--- |
@@ -151,10 +151,10 @@ Pocket Studio is designed to run on a wide range of Android smartphones — **yo
 | Folder / File | What's Inside |
 | :--- | :--- |
 | `mcp-bridge/` | Node.js Streamable HTTP MCP server (`127.0.0.1:8765`, **v2.1.0**, **18 guarded Termux tools** including `preview_media`), `lib/guard.mjs`, `lib/mediaStore.mjs`, `runners.example.json`, and `start-bridge.sh`. |
-| `bin/` | Termux GPU & pipeline wrappers: `chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`. |
+| `bin/` | Portable Termux/Linux GPU & pipeline wrappers: `chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`. |
 | `studio-os/` | The self-healing Studio OS brain: `AGENTS.md` (5-Gate protocol & 6-folder project contract), `experience.md` (real Termux/Turnip/FFmpeg lessons learned), `ESCALATION.template.md`, and `SOUNDBOX_PLAYBOOK.md`. |
-| `vfx-kit/` | Lightweight VFX/shader kit build configuration (`package.json`, `build-kit.mjs`). |
-| `config/` | Sanitized configuration templates (`mcp_config.example.json`, `agy-settings.example.json`). |
+| `vfx-kit/` | Lightweight ESM VFX/shader kit build configuration (`package.json`, `build-kit.mjs`). |
+| `config/` | Sanitized configuration templates (`mcp_config.example.json`, confirmation-first `agy-settings.example.json`). |
 | `assets/` | Visual branding assets (`banner.svg`). |
 
 ---
@@ -202,11 +202,12 @@ You can get Pocket Studio running on Android in **three simple phases**:
    cp ~/space-studio/mcp-bridge/runners.example.json ~/space-studio/mcp-bridge/runners.json
    ```
    *(Optional: edit `~/space-studio/mcp-bridge/runners.json` if any binary paths differ on your device.)*
-6. **Configure `agy` MCP servers (optional for local GitHub integration):**
-   Copy `config/mcp_config.example.json` to `~/.gemini/config/mcp_config.json`, replace `YOUR_GITHUB_FINE_GRAINED_PAT` with your own fine-grained PAT, and lock permissions:
-   ```bash
-   chmod 600 ~/.gemini/config/mcp_config.json
-   ```
+6. **Configure `agy` (optional):**
+   - Copy `config/agy-settings.example.json` as a confirmation-first starting template *(you can customize permissions and trusted workspaces to fit your workflow)*.
+   - Copy `config/mcp_config.example.json` to `~/.gemini/config/mcp_config.json`, replace `YOUR_GITHUB_FINE_GRAINED_PAT` with your own fine-grained PAT, and lock permissions:
+     ```bash
+     chmod 600 ~/.gemini/config/mcp_config.json
+     ```
 
 </details>
 
@@ -237,9 +238,9 @@ What this script automates for you:
 2. Select **Add custom MCP server / connector**.
 3. Enter your details:
    - **Name:** `Pocket Studio MCP`
-   - **Server URL (Path-Token Auth — Easiest):** Paste `https://<your-tunnel-host>/<YOUR_TOKEN>/mcp` printed by `start-bridge.sh`.
-   - **Authentication:** `None` *(the secret token in the path authenticates each request using constant-time verification in `server.mjs`)*.
-   - **Alternative (Bearer Header Auth):** If your client supports custom headers, use `https://<your-tunnel-host>/mcp` and header `Authorization: Bearer <YOUR_TOKEN>`.
+   - **Server URL (Path-Token Auth — Easiest for Gemini):** Paste `https://<your-tunnel-host>/<YOUR_TOKEN>/mcp` printed by `start-bridge.sh`.
+   - **Authentication:** `None` *(the secret token in the path authenticates each request)*.
+   - **Preferred When Custom Headers Are Supported:** Use `https://<your-tunnel-host>/mcp` with header `Authorization: Bearer <YOUR_TOKEN>`.
 4. Save and toggle the connector **ON**.
 
 ### Step 3: Verify Your Live Connection
@@ -270,11 +271,30 @@ Gemini will respond with your Termux binaries, free storage, battery %, and RAM 
 
 </details>
 
+<details>
+<summary><b>⚙️ Optional Environment Variables (Custom Paths, Named Tunnels &amp; Overrides)</b></summary>
+
+<br />
+
+Everything works out of the box with sensible Android Termux defaults — set these optional variables only if you want to customize paths, remotes, or bridge behavior:
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `STUDIO_ROOT` | `/sdcard/SpaceStudio` | Root directory for projects, renders, and assets (useful on Linux/macOS or custom storage paths). |
+| `STUDIO_REMOTE` | `spacestudio:` / `gdrive:SpaceStudio` | Default `rclone` remote used by `studio-bridge` and `studio-new-project`. |
+| `COLAB_SESSION` | `pocket-studio` | Session name used by `bin/Colab`. |
+| `PUBLIC_URL` | *(auto-detected)* | Fixed public HTTPS origin when running behind a Cloudflare Named Tunnel or custom domain. |
+| `ALLOWED_HOSTS` | *(localhost &amp; Quick Tunnel)* | Comma-separated extra hostnames (supports `*.example.com`) permitted to reach the MCP server. |
+| `DISABLE_SHELL` | *(unset / enabled)* | Set `DISABLE_SHELL=1` to run the MCP bridge in file &amp; media-preview mode without shell execution. |
+| `SOUNDBOX_TOKEN` | *(read from `.soundbox_live.env`)* | Optional env-var token input for `bin/soundbox-live`. |
+
+</details>
+
 ---
 
 ## 🔍 Pocket Studio MCP v2.1 (18 Tools)
 
-Pocket Studio MCP exposes **18 guarded tools** so Gemini can safely operate your Termux studio without ever touching `.token` or killing its own server/tunnel sessions.
+Pocket Studio MCP exposes **18 guarded tools** so Gemini can safely operate your Termux studio while protecting your bridge credentials and active server/tunnel sessions.
 
 <details>
 <summary><b>🧰 View All 18 Tools &amp; How <code>preview_media</code> Works</b></summary>
@@ -283,9 +303,9 @@ Pocket Studio MCP exposes **18 guarded tools** so Gemini can safely operate your
 
 | Category | Tools | Purpose |
 | :--- | :--- | :--- |
-| **Filesystem (5)** | `fs_list`, `fs_read`, `fs_write`, `fs_patch`, `fs_manage` | Browse, read, edit, and organize project files safely inside Termux (`~`) and `/sdcard`. |
+| **Filesystem (5)** | `fs_list`, `fs_read`, `fs_write`, `fs_patch`, `fs_manage` | Browse, read, edit, and organize project files safely inside your allowed workspace roots. |
 | **Shell & Runners (6)** | `run_cmd`, `check_studio_env`, `dispatch_task`, `list_tasks`, `check_task`, `kill_task` | Run guarded bash pipelines or launch long background renders (`agy`, `colab`, `kaggle`, `blender`, `hyperframes`, `ffmpeg`) in detached `tmux` jobs. |
-| **tmux Control (3)** | `tmux_list`, `tmux_read`, `tmux_send` | Monitor live render panes and interact with running sessions (protects `mcp-server` & `mcp-tunnel`). |
+| **tmux Control (3)** | `tmux_list`, `tmux_read`, `tmux_send` | Monitor live render panes and interact with running sessions (protected bridge sessions excluded). |
 | **Android Device (3)** | `device_status`, `device_notify`, `clipboard_io` | Check phone battery/thermals/RAM/storage, trigger Android notifications/toasts, and sync clipboard. |
 | **In-Chat Media Preview (1)** | **`preview_media`** | Inspect generated images, videos, and audio right inside Gemini chat without opening File Manager or Gallery! |
 
@@ -294,7 +314,7 @@ Ask Gemini: *"Preview `/sdcard/SpaceStudio/Projects/.../06_Render/master.mp4`"*
 - **Images (`.png`, `.jpg`, `.jpeg`, `.webp`):** Downscales via `ffmpeg` (max `1024px` JPEG) into an inline MCP image + `ffprobe` stats + expiring full-res HTTPS viewer link.
 - **Videos (`.mp4`, `.mov`, `.webm`, `.mkv`):** Generates a fast **3×3 keyframe contact sheet** (`mode: "auto"` / `"contact_sheet"`) or any exact single frame (`mode: "frame", timestamp_sec: 12`), returns `ffprobe` video/audio stats, and opens a dark mobile-friendly HTML5 `<video controls playsinline>` player backed by full **HTTP `206` byte-range scrubbing**.
 - **Audio (`.wav`, `.mp3`, `.m4a`, `.flac`, `.ogg`):** Generates an `ffmpeg` `showwavespic` waveform preview + `ffprobe` specs + HTML5 `<audio>` player link.
-- **Zero-Leak Ephemeral Security:** Preview links use random 128-bit hex IDs (`/view/<id>`, `/stream/<id>`) that auto-expire (`ttl_minutes`: default `30`, max `120`) and **never** expose your master `.token` or raw Termux filesystem paths.
+- **Ephemeral Links:** Preview links use random 128-bit hex IDs (`/view/<id>`, `/stream/<id>`) that auto-expire (`ttl_minutes`: default `30`, max `120`) and never expose your master `.token` or raw filesystem paths.
 
 </details>
 
@@ -309,7 +329,7 @@ To keep solo smartphone productions consistent and crash-resistant, Pocket Studi
 
 <br />
 
-1. **Gate 1 — Research & Pre-Production:** Run `studio-new-project <NN_project-slug>` to scaffold `/sdcard/SpaceStudio/Projects/<NN_project-slug>/{01_Assets_Materials,02_Scripts_Docs,03_Music_SFX/VO,04_Files,05_Logs,06_Render}` and initialize `STATUS.md`.
+1. **Gate 1 — Research & Pre-Production:** Run `studio-new-project <NN_project-slug>` to scaffold `${STUDIO_ROOT:-/sdcard/SpaceStudio}/Projects/<NN_project-slug>/{01_Assets_Materials,02_Scripts_Docs,03_Music_SFX/VO,04_Files,05_Logs,06_Render}` and initialize `STATUS.md`.
 2. **Gate 2 — Visual Look-Dev & Stills:** Build scenes in isolated passes, pass `hyperframes lint`, and inspect GPU snapshot stills via `preview_media` before committing to full video renders.
 3. **Gate 3 — Picture Lock & Overlays:** Lock silent visual cuts plus verified, crisp 3–4 word burned-in subtitles inside `06_Render/`.
 4. **Gate 4 — Sound Design, Score & Mastering:** Resample stems to `48000 Hz` stereo, carve the vocal pocket, preserve intentional moments of true silence, and master with FFmpeg to `-14.0 LUFS` (`TP=-1.5`, `LRA=9`).
@@ -322,8 +342,11 @@ To keep solo smartphone productions consistent and crash-resistant, Pocket Studi
 ## 🔐 Security & Privacy
 
 > [!IMPORTANT]
-> **Never commit secrets or live tunnel URLs.**
-> Do not commit `.token`, `.env`, `audit.log`, `rclone.conf`, SSH private keys, live `~/.gemini/config/mcp_config.json`, or active Cloudflare Quick Tunnel URLs. All local secret files are already blocked in `.gitignore`, and `mcp-bridge/lib/guard.mjs` blocks MCP access to `.token` and protects the `mcp-server` and `mcp-tunnel` sessions.
+> **Best Practices for Your Device & Credentials:**
+> - **Keep credentials private:** Never commit `.token`, `.env`, `audit.log`, `rclone.conf`, SSH private keys, live `~/.gemini/config/mcp_config.json`, or active Cloudflare Quick Tunnel URLs (all local secret files are excluded in `.gitignore`).
+> - **Prefer header auth where supported:** Use `Authorization: Bearer <YOUR_TOKEN>` in MCP clients that support custom headers (Gemini Custom Connectors can continue using the private path-token URL printed by `start-bridge.sh`).
+> - **Run only when needed:** Stop the bridge with `start-bridge.sh stop` when you finish a session, and rotate `.token` if a connector URL is ever shared or captured in a screenshot.
+> - **Safer defaults:** `config/agy-settings.example.json` ships with confirmation-first settings (`"ask"`), and Termux GPU flags are isolated to Android Termux automatically.
 
 ---
 
