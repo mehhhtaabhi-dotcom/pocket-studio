@@ -6,7 +6,7 @@ A smartphone-first 3D/AI video production studio running natively on **Android T
 
 | Path | Description |
 | :--- | :--- |
-| `mcp-bridge/` | Node.js Streamable HTTP MCP server (`127.0.0.1:8765`) exposing 17 guarded filesystem, shell, `tmux`, job-runner, and Android device tools. |
+| `mcp-bridge/` | Node.js Streamable HTTP MCP server (`127.0.0.1:8765`), 17 guarded Termux tools, `runners.example.json`, and the `start-bridge.sh` launcher. |
 | `bin/` | Termux GPU & pipeline wrappers (`chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`). |
 | `studio-os/` | `AGENTS.md` (5-Gate protocol, 6-folder project contract, self-healing & escalation rules), `experience.md` (Termux/Turnip/FFmpeg lessons learned), `ESCALATION.template.md`, and `SOUNDBOX_PLAYBOOK.md`. |
 | `vfx-kit/` | Lightweight VFX/shader kit build configuration (`package.json`, `build-kit.mjs`). |
@@ -19,7 +19,13 @@ A smartphone-first 3D/AI video production studio running natively on **Android T
 
 ## Quick Setup on Android Termux
 
-1. **Install wrappers:**
+1. **Install base packages:**
+   ```bash
+   pkg update && pkg install -y nodejs tmux cloudflared curl termux-api git openssh
+   ```
+   *(Also install the companion **Termux:API** Android app from F-Droid/GitHub for wake-lock, battery status, clipboard, and notifications.)*
+
+2. **Install wrappers:**
    ```bash
    mkdir -p ~/bin ~/space-studio
    cp bin/* ~/bin/
@@ -27,21 +33,80 @@ A smartphone-first 3D/AI video production studio running natively on **Android T
             ~/bin/remotion-mp4 ~/bin/soundbox-live ~/bin/studio-bridge \
             ~/bin/studio-clean ~/bin/studio-new-project
    ```
-2. **Install Studio OS protocols:**
+
+3. **Install Studio OS protocols:**
    ```bash
    cp studio-os/AGENTS.md studio-os/experience.md ~/space-studio/
    cp studio-os/ESCALATION.template.md ~/space-studio/ESCALATION.md
    ```
-3. **Configure Pocket Studio MCP Bridge:**
+
+4. **Install Pocket Studio MCP Bridge:**
    ```bash
    cp -r mcp-bridge ~/space-studio/mcp-bridge
+   chmod +x ~/space-studio/mcp-bridge/start-bridge.sh
    cp ~/space-studio/mcp-bridge/runners.example.json ~/space-studio/mcp-bridge/runners.json
-   openssl rand -hex 16 > ~/space-studio/mcp-bridge/.token
-   chmod 600 ~/space-studio/mcp-bridge/.token
    ```
-   Start `node ~/space-studio/mcp-bridge/server.mjs` inside `tmux` (`mcp-server`) and expose it over HTTPS via `cloudflared` (`mcp-tunnel`).
-4. **Configure `agy` MCP servers:**
+   Edit `~/space-studio/mcp-bridge/runners.json` if any binary paths differ on your device.
+
+5. **Configure `agy` MCP servers:**
    Copy `config/mcp_config.example.json` to `~/.gemini/config/mcp_config.json`, replace `YOUR_GITHUB_FINE_GRAINED_PAT` with your own fine-grained PAT, and run `chmod 600 ~/.gemini/config/mcp_config.json`.
+
+---
+
+## Connecting Pocket Studio MCP to the Gemini App
+
+Use `start-bridge.sh` to keep Termux awake, start the local MCP server, open an HTTPS Cloudflare tunnel, and print your ready-to-paste connector URL.
+
+### Step 1: Launch the Bridge in Termux
+
+```bash
+~/space-studio/mcp-bridge/start-bridge.sh start --copy
+```
+
+What this script does automatically:
+- Acquires an Android **wake-lock** (`termux-wake-lock`) so Android does not suspend Termux in the background.
+- Generates a random 32-character `.token` (`chmod 600`) on first run if one does not exist.
+- Starts `node server.mjs` inside a detached `tmux` session named **`mcp-server`** (`127.0.0.1:8765`) and verifies `/health`.
+- Starts `cloudflared` inside a detached `tmux` session named **`mcp-tunnel`** pointing at your local port (`127.0.0.1:8765`).
+- Prints (and with `--copy`, copies to clipboard) your private connector URL in this format:
+  ```text
+  https://<your-tunnel-host>/<YOUR_TOKEN>/mcp
+  ```
+
+### Step 2: Add as a Custom Connector in Gemini
+
+1. Open **Gemini** (Web or App) and go to **Settings → Connected Apps / Connectors** (or **MCP Servers / Custom Connectors**).
+2. Choose **Add custom MCP server / connector**.
+3. Fill in the connection fields:
+   - **Name:** `Pocket Studio MCP`
+   - **Server URL (Path-Token Auth — Easiest):** Paste the full `https://<your-tunnel-host>/<YOUR_TOKEN>/mcp` URL printed by `start-bridge.sh`.
+   - **Authentication:** `None` *(the secret token in the URL path authenticates each request via constant-time verification in `server.mjs`)*.
+   - **Alternative (Bearer Header Auth):** If your client supports custom headers, use `https://<your-tunnel-host>/mcp` as the URL and set header `Authorization: Bearer <YOUR_TOKEN>`.
+4. Save and enable the connector.
+
+### Step 3: Verify Live Connection
+
+In a Gemini chat with **Pocket Studio MCP** toggled **ON**, ask:
+
+```text
+Run check_studio_env and device_status on Pocket Studio MCP.
+```
+
+Gemini should return your Termux binary paths, free storage, battery %, and RAM usage.
+
+### Daily Bridge Commands
+
+| Command | Action |
+| :--- | :--- |
+| `~/space-studio/mcp-bridge/start-bridge.sh` | Start wake-lock, `mcp-server`, and `mcp-tunnel` (safe to re-run; skips already running sessions). |
+| `~/space-studio/mcp-bridge/start-bridge.sh status` | Check server health and tunnel state without printing your secret token. |
+| `~/space-studio/mcp-bridge/start-bridge.sh url --copy` | Print and copy the active Gemini Connector URL. |
+| `~/space-studio/mcp-bridge/start-bridge.sh restart` | Restart both tmux sessions and issue a fresh tunnel URL. |
+| `~/space-studio/mcp-bridge/start-bridge.sh stop` | Stop both tmux sessions and release wake-lock. |
+
+> **Tip on Tunnel URLs:** Cloudflare Quick Tunnels generate a new random subdomain whenever `mcp-tunnel` restarts, so update the URL in Gemini's connector settings after a restart. For a permanent URL that never changes, replace the `cloudflared` command with a Cloudflare Named Tunnel bound to your own domain.
+
+---
 
 ## 5-Gate Production Workflow
 
@@ -53,4 +118,4 @@ A smartphone-first 3D/AI video production studio running natively on **Android T
 
 ## Security Note
 
-Never commit `.token`, `.env`, `audit.log`, `rclone.conf`, SSH private keys, or live `~/.gemini/config/mcp_config.json`. All real secrets are blocked via `.gitignore`.
+Never commit `.token`, `.env`, `audit.log`, `rclone.conf`, SSH private keys, live `~/.gemini/config/mcp_config.json`, or active Cloudflare Quick Tunnel URLs. All real secrets are blocked via `.gitignore`.
