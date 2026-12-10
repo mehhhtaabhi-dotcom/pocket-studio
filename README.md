@@ -10,7 +10,7 @@
 [![HyperFrames](https://img.shields.io/badge/Motion-HyperFrames-0c2d48?style=for-the-badge&logo=googlechrome&logoColor=38bdf8&labelColor=090d1f)](#-creative--technical-stack)
 [![Blender](https://img.shields.io/badge/Render-Blender_GPU-29190b?style=for-the-badge&logo=blender&logoColor=f59e0b&labelColor=090d1f)](https://www.blender.org/)
 [![MCP v2.1](https://img.shields.io/badge/MCP_v2.1-18_Tools-132a2e?style=for-the-badge&logo=nodedotjs&logoColor=22d3ee&labelColor=090d1f)](#-pocket-studio-mcp-v21-18-tools)
-[![FFmpeg](https://img.shields.io/badge/Mastering-FFmpeg_-14_LUFS-1e293b?style=for-the-badge&logo=ffmpeg&logoColor=38bdf8&labelColor=090d1f)](https://ffmpeg.org/)
+[![FFmpeg](https://img.shields.io/badge/Mastering-FFmpeg_--14_LUFS-1e293b?style=for-the-badge&logo=ffmpeg&logoColor=38bdf8&labelColor=090d1f)](https://ffmpeg.org/)
 [![YouTube Showcase](https://img.shields.io/badge/Watch-Final_Short-3b0d14?style=for-the-badge&logo=youtube&logoColor=ff4d4f&labelColor=090d1f)](https://youtube.com/shorts/D72w7Lrgavo?feature=share)
 
 <p>
