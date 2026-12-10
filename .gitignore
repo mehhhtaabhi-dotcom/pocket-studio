@@ -1,0 +1,25 @@
+# Secrets & local credentials
+.token
+.env
+.env.*
+*.key
+*.pem
+id_ed25519*
+.git-credentials
+rclone.conf
+mcp_config.json
+
+# Runtime logs, jobs & backups
+audit.log
+*.log
+*.bak
+mcp-bridge/jobs/
+mcp-bridge/logs/
+mcp-bridge/runners.json
+
+# Dependencies & build outputs
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/bash
+export GALLIUM_DRIVER=zink
+export MESA_LOADER_DRIVER_OVERRIDE=zink
+export VK_ICD_FILENAMES="$PREFIX/share/vulkan/icd.d/freedreno_icd.aarch64.json"
+export TU_DEBUG="${TU_DEBUG:-noconform,noubwc,sysmem}"
+export MESA_VK_ABORT_ON_DEVICE_LOSS=1
+exec blender --gpu-backend opengl "$@"

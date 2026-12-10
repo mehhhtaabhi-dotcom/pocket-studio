@@ -1,0 +1,15 @@
+#!/data/data/com.termux/files/usr/bin/bash
+export VK_ICD_FILENAMES="/data/data/com.termux/files/usr/share/vulkan/icd.d/freedreno_icd.aarch64.json"
+export TU_DEBUG="${TU_DEBUG:-noconform,nolrz}"
+args=()
+for a in "$@"; do
+  case "$a" in
+    --disable-gpu|--disable-gpu-compositing|--use-gl=*|--use-angle=*|--enable-unsafe-swiftshader|--disable-vulkan) ;;
+    --disable-features=*)
+      c=$(printf '%s' "$a" | sed 's/,Vulkan//g; s/Vulkan,//g; s/=Vulkan$/=/g')
+      [ "$c" != "--disable-features=" ] && args+=("$c")
+      ;;
+    *) args+=("$a") ;;
+  esac
+done
+exec /data/data/com.termux/files/usr/bin/chromium-browser "${args[@]}" --use-gl=angle --use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist --disable-gpu-sandbox --no-sandbox

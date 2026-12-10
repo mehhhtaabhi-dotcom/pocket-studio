@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "threejs-devtools-mcp": {
+      "command": "npx",
+      "args": ["-y", "threejs-devtools-mcp"],
+      "env": {
+        "HEADLESS": "true",
+        "CHROME_PATH": "/data/data/com.termux/files/home/bin/chromium-turnip",
+        "DEV_PORT": "8080"
+      }
+    },
+    "threejsresources": {
+      "url": "https://threejsresources.com/api/mcp"
+    },
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer YOUR_GITHUB_FINE_GRAINED_PAT",
+        "X-MCP-Toolsets": "repos"
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+#!/data/data/com.termux/files/usr/bin/bash
+SESSION="threshold-v3"
+CLI="colab --auth oauth2"
+
+case "$1" in
+  "")
+    STATUS_OUT="$($CLI status -s "$SESSION" 2>&1)"
+    if echo "$STATUS_OUT" | grep -qiE "not found|no active"; then
+      echo ">>> Starting Colab Tesla T4 session: $SESSION"
+      $CLI new -s "$SESSION" --gpu T4 || exit 1
+    else
+      echo ">>> Reconnecting to active Colab session: $SESSION"
+      echo "$STATUS_OUT"
+    fi
+    echo "!nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader" | $CLI exec -s "$SESSION"
+    echo ">>> Ready. Commands: 'Colab shell' | 'Colab status' | 'Colab stop'"
+    ;;
+  stop)
+    $CLI stop -s "$SESSION"
+    ;;
+  shell)
+    $CLI ssh -s "$SESSION"
+    ;;
+  status)
+    $CLI status -s "$SESSION"
+    ;;
+  *)
+    $CLI "$@"
+    ;;
+esac
