@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Pocket Studio — Build Cinematic 3D &amp; AI Films Entirely From Your Phone">
+  <defs>
+    <!-- Deep cosmic background gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050814" />
+      <stop offset="48%" stop-color="#0d1330" />
+      <stop offset="82%" stop-color="#171238" />
+      <stop offset="100%" stop-color="#090d1f" />
+    </linearGradient>
+
+    <!-- Nebula ambient glows -->
+    <radialGradient id="cyanGlow" cx="20%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.28" />
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="violetGlow" cx="76%" cy="30%" r="46%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.30" />
+      <stop offset="60%" stop-color="#6366f1" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="amberGlow" cx="84%" cy="76%" r="36%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.26" />
+      <stop offset="55%" stop-color="#ea580c" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Title & accent gradients -->
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#e0f2fe" />
+      <stop offset="100%" stop-color="#67e8f9" />
+    </linearGradient>
+
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="55%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.9" />
+      <stop offset="50%" stop-color="#818cf8" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.95" />
+    </linearGradient>
+
+    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.1" />
+      <stop offset="30%" stop-color="#22d3ee" stop-opacity="0.9" />
+      <stop offset="68%" stop-color="#a78bfa" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.95" />
+    </linearGradient>
+
+    <linearGradient id="phoneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0b1024" />
+    </linearGradient>
+
+    <clipPath id="cardClip">
+      <rect x="4" y="4" width="1192" height="352" rx="22" ry="22" />
+    </clipPath>
+
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Base canvas -->
+    <rect x="4" y="4" width="1192" height="352" rx="22" ry="22" fill="url(#bgGrad)" />
+    <rect x="4" y="4" width="1192" height="352" fill="url(#cyanGlow)" />
+    <rect x="4" y="4" width="1192" height="352" fill="url(#violetGlow)" />
+    <rect x="4" y="4" width="1192" height="352" fill="url(#amberGlow)" />
+
+    <!-- Subtle cosmic coordinate grid -->
+    <g stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1">
+      <line x1="0" y1="90" x2="1200" y2="90" />
+      <line x1="0" y1="180" x2="1200" y2="180" />
+      <line x1="0" y1="270" x2="1200" y2="270" />
+      <line x1="240" y1="0" x2="240" y2="360" />
+      <line x1="480" y1="0" x2="480" y2="360" />
+      <line x1="720" y1="0" x2="720" y2="360" />
+      <line x1="960" y1="0" x2="960" y2="360" />
+    </g>
+
+    <!-- Starfield -->
+    <g fill="#f8fafc">
+      <circle cx="72" cy="48" r="1.4" opacity="0.7" />
+      <circle cx="145" cy="95" r="1" opacity="0.45" />
+      <circle cx="215" cy="36" r="1.8" opacity="0.8" fill="#67e8f9" />
+      <circle cx="310" cy="68" r="1.1" opacity="0.5" />
+      <circle cx="428" cy="42" r="1.5" opacity="0.65" />
+      <circle cx="540" cy="54" r="1" opacity="0.4" />
+      <circle cx="645" cy="34" r="1.6" opacity="0.75" fill="#c4b5fd" />
+      <circle cx="742" cy="78" r="1.2" opacity="0.55" />
+      <circle cx="835" cy="46" r="1.4" opacity="0.7" />
+      <circle cx="912" cy="30" r="1.9" opacity="0.85" fill="#fde68a" />
+      <circle cx="1090" cy="52" r="1.5" opacity="0.7" />
+      <circle cx="1142" cy="112" r="1.2" opacity="0.6" />
+      <circle cx="96" cy="308" r="1.3" opacity="0.55" />
+      <circle cx="268" cy="322" r="1.1" opacity="0.4" />
+      <circle cx="472" cy="316" r="1.5" opacity="0.65" fill="#67e8f9" />
+      <circle cx="684" cy="326" r="1.2" opacity="0.5" />
+      <circle cx="888" cy="306" r="1.4" opacity="0.6" />
+      <circle cx="1135" cy="294" r="1.7" opacity="0.8" fill="#fbbf24" />
+    </g>
+
+    <!-- Right-side orbital black-hole / cinema lens emblem -->
+    <g transform="translate(995, 168)">
+      <!-- Outer faint orbit rings -->
+      <ellipse cx="0" cy="0" rx="156" ry="52" fill="none" stroke="url(#ringGrad)" stroke-width="1.5" stroke-opacity="0.35" transform="rotate(-16)" />
+      <ellipse cx="0" cy="0" rx="124" ry="40" fill="none" stroke="url(#ringGrad)" stroke-width="2" stroke-opacity="0.65" transform="rotate(-16)" />
+      <circle cx="0" cy="0" r="68" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="4 6" />
+
+      <!-- Glowing accretion ring -->
+      <circle cx="0" cy="0" r="46" fill="#040711" stroke="url(#ringGrad)" stroke-width="3" filter="url(#softGlow)" />
+      <ellipse cx="0" cy="0" rx="92" ry="23" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-opacity="0.85" transform="rotate(-16)" filter="url(#softGlow)" />
+
+      <!-- Dark core + minimal phone silhouette inside -->
+      <circle cx="0" cy="0" r="40" fill="#050814" />
+      <rect x="-15" y="-26" width="30" height="52" rx="6" fill="url(#phoneGrad)" stroke="#67e8f9" stroke-width="1.5" />
+      <line x1="-5" y1="-21" x2="5" y2="-21" stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round" />
+      <!-- Play triangle inside phone -->
+      <polygon points="-4,-7 -4,9 9,1" fill="#f59e0b" />
+
+      <!-- Orbiting nodes -->
+      <circle cx="-114" cy="31" r="4.5" fill="#22d3ee" filter="url(#softGlow)" />
+      <circle cx="122" cy="-28" r="3.8" fill="#f59e0b" filter="url(#softGlow)" />
+      <circle cx="48" cy="54" r="3" fill="#c084fc" />
+    </g>
+
+    <!-- Subtle audio / timeline waveform along bottom -->
+    <path
+      d="M 68 318 L 190 318 L 210 310 L 222 325 L 236 302 L 248 331 L 262 294 L 274 334 L 288 308 L 302 324 L 318 318 L 520 318 L 538 309 L 550 326 L 564 298 L 578 333 L 592 288 L 606 336 L 620 301 L 634 328 L 648 312 L 664 318 L 835 318 L 850 306 L 864 328 L 878 296 L 892 332 L 908 308 L 924 323 L 942 318 L 1132 318"
+      fill="none"
+      stroke="url(#waveGrad)"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      opacity="0.72"
+    />
+
+    <!-- Top eyebrow pill -->
+    <g transform="translate(68, 54)">
+      <rect x="0" y="0" width="356" height="30" rx="15" fill="#0f172a" fill-opacity="0.88" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.2" />
+      <circle cx="18" cy="15" r="4.2" fill="#22d3ee" filter="url(#softGlow)" />
+      <text x="32" y="19.5" fill="#a5f3fc" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="1.4">ANDROID TERMUX  •  MCP v2.1  •  18 TOOLS</text>
+    </g>
+
+    <!-- Main Hero Typography -->
+    <text x="68" y="158" fill="url(#titleGrad)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="66" font-weight="800" letter-spacing="3.5">POCKET STUDIO</text>
+
+    <!-- Gradient accent underline -->
+    <rect x="68" y="176" width="210" height="4.5" rx="2.25" fill="url(#accentLine)" />
+
+    <!-- Subtitle -->
+    <text x="68" y="216" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22.5" font-weight="500" letter-spacing="0.2">Build Cinematic 3D &amp; AI Films Entirely From Your Phone</text>
+
+    <!-- Feature pills -->
+    <g transform="translate(68, 242)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">
+      <rect x="0" y="0" width="166" height="30" rx="8" fill="#111b36" stroke="#38bdf8" stroke-opacity="0.4" />
+      <text x="14" y="19.5" fill="#bae6fd">Three.js &amp; Blender</text>
+
+      <rect x="178" y="0" width="176" height="30" rx="8" fill="#17163a" stroke="#a78bfa" stroke-opacity="0.42" />
+      <text x="192" y="19.5" fill="#ddd6fe">Earshot &amp; Soundbox</text>
+
+      <rect x="366" y="0" width="150" height="30" rx="8" fill="#211828" stroke="#f59e0b" stroke-opacity="0.45" />
+      <text x="380" y="19.5" fill="#fde68a">Lyria 3.5 &amp; TTS</text>
+
+      <rect x="528" y="0" width="178" height="30" rx="8" fill="#0f2233" stroke="#22d3ee" stroke-opacity="0.45" />
+      <text x="542" y="19.5" fill="#a5f3fc">Gemini Cloud Brain</text>
+    </g>
+  </g>
+
+  <!-- Outer subtle frame border -->
+  <rect x="4" y="4" width="1192" height="352" rx="22" ry="22" fill="none" stroke="url(#accentLine)" stroke-opacity="0.42" stroke-width="1.5" />
+</svg>

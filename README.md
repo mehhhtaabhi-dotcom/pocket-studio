@@ -1,130 +1,317 @@
-# Pocket Studio (Android Termux)
+<div align="center">
 
-A smartphone-first 3D/AI video production studio running natively on **Android Termux**, combining an 18-tool Streamable HTTP MCP bridge (`pocket-studio-mcp`), **Antigravity CLI (`agy`)**, **Turnip/Vulkan GPU wrappers**, **HyperFrames / Three.js / Remotion / Blender** tooling, and a self-healing **5-Gate Production OS**.
+<img src="assets/banner.svg" alt="Pocket Studio — Build Cinematic 3D & AI Films Entirely From Your Phone" width="100%" />
 
-## Repository Layout
+<br />
+<br />
 
-| Path | Description |
+[![Android Termux](https://img.shields.io/badge/Android-Termux-0f172a?style=for-the-badge&logo=android&logoColor=22d3ee&labelColor=090d1f)](https://termux.dev/)
+[![Three.js](https://img.shields.io/badge/3D-Three.js-1e1b4b?style=for-the-badge&logo=threedotjs&logoColor=a78bfa&labelColor=090d1f)](https://threejs.org/)
+[![HyperFrames](https://img.shields.io/badge/Motion-HyperFrames-0c2d48?style=for-the-badge&logo=googlechrome&logoColor=38bdf8&labelColor=090d1f)](#-creative--technical-stack)
+[![Blender](https://img.shields.io/badge/Render-Blender_GPU-29190b?style=for-the-badge&logo=blender&logoColor=f59e0b&labelColor=090d1f)](https://www.blender.org/)
+[![MCP v2.1](https://img.shields.io/badge/MCP_v2.1-18_Tools-132a2e?style=for-the-badge&logo=nodedotjs&logoColor=22d3ee&labelColor=090d1f)](#-pocket-studio-mcp-v21-18-tools)
+[![FFmpeg](https://img.shields.io/badge/Mastering-FFmpeg_-14_LUFS-1e293b?style=for-the-badge&logo=ffmpeg&logoColor=38bdf8&labelColor=090d1f)](https://ffmpeg.org/)
+[![YouTube Showcase](https://img.shields.io/badge/Watch-Final_Short-3b0d14?style=for-the-badge&logo=youtube&logoColor=ff4d4f&labelColor=090d1f)](https://youtube.com/shorts/D72w7Lrgavo?feature=share)
+
+<p>
+  <a href="#-welcome--what-is-pocket-studio"><b>What Is This?</b></a> &nbsp;&bull;&nbsp;
+  <a href="#-proven-result-made-100-with-pocket-studio"><b>Watch Proof</b></a> &nbsp;&bull;&nbsp;
+  <a href="#-how-it-works-in-5-seconds"><b>Architecture</b></a> &nbsp;&bull;&nbsp;
+  <a href="#-creative--technical-stack"><b>Full Stack</b></a> &nbsp;&bull;&nbsp;
+  <a href="#-quick-start-for-beginners"><b>Beginner Setup</b></a> &nbsp;&bull;&nbsp;
+  <a href="#-5-gate-production-os"><b>5-Gate OS</b></a>
+</p>
+
+</div>
+
+---
+
+## ✨ Welcome — What Is Pocket Studio?
+
+**Welcome to Pocket Studio!** This repository exists to prove one simple idea:
+
+> **You do not need an expensive desktop workstation, a high-end GPU rig, or a traditional studio to direct, animate, score, and master cinematic 3D documentaries.**
+
+Everything here runs from an **Android smartphone** using **Termux** (a free Linux terminal app on Android), **AI coding & creative agents**, and **free cloud GPUs** when heavy rendering is needed. Instead of manually fighting complex desktop timelines, you act as the **Creative Director** inside the **Gemini App**, while Gemini talks directly to your phone through **Pocket Studio MCP** to write 3D scenes, render frames, synthesize sound effects, master audio to YouTube loudness standards, and even send live previews right back into your chat.
+
+> [!TIP]
+> **New to Termux, MCP, or GitHub? You're in the right place!**
+> - **Termux** turns your Android phone into a real mini-Linux workstation where tools like Node.js, FFmpeg, Blender, and Three.js can run natively.
+> - **MCP (Model Context Protocol)** is simply a secure bridge that lets the Gemini App press buttons, read files, and preview renders on your phone for you.
+> - **Antigravity CLI (`agy`)** is your local AI engineer running inside Termux to build and debug code scenes autonomously.
+
+### 🎯 Who Is This For?
+- **Smartphone-only filmmakers & storytellers** who want studio-grade 3D visuals and sound without owning a high-end PC.
+- **Science, space, and educational Shorts creators** building documentary explainers with accurate overlays, smooth camera choreography, and crisp subtitles.
+- **Complete beginners** curious about how AI agents can automate real video pipelines — all heavy terminal setup is neatly tucked into step-by-step dropdowns below.
+- **Developers & indie builders** who want a battle-tested mobile MCP server, GPU wrapper scripts, and a self-healing production workflow.
+
+---
+
+## 🎬 Proven Result: Made 100% With Pocket Studio
+
+This isn't a theoretical concept — here is a complete, broadcast-mastered cosmic documentary Short built, animated, scored, subtitled, and mastered through the **Pocket Studio** pipeline on an Android phone:
+
+<div align="center">
+
+<a href="https://youtube.com/shorts/D72w7Lrgavo?feature=share" target="_blank">
+  <img src="https://img.youtube.com/vi/D72w7Lrgavo/hqdefault.jpg" alt="Watch the Final Result — Built with Pocket Studio on YouTube Shorts" width="480" />
+</a>
+
+<br />
+
+[![▶ Watch the Final Result on YouTube Shorts](https://img.shields.io/badge/%E2%96%B6_Watch_the_Final_Result-YouTube_Shorts-ff0033?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/D72w7Lrgavo?feature=share)
+[![Subscribe on YouTube](https://img.shields.io/badge/Subscribe-@spacetime.frames-1e1b4b?style=for-the-badge&logo=youtube&logoColor=ff4d4f)](https://youtube.com/@spacetime.frames?si=96DSNClkDrQWrNvc)
+
+<!--
+  OPTIONAL INLINE AUTO-PLAYING VIDEO SLOT:
+  GitHub READMEs support native inline MP4 players via GitHub user-attachment URLs!
+  To enable an inline player right here, drag-and-drop a short MP4 teaser into any GitHub
+  issue comment, copy the generated `https://github.com/user-attachments/assets/...` URL,
+  and uncomment the block below:
+
+  <video src="https://github.com/user-attachments/assets/YOUR-UPLOADED-CLIP-ID" controls="controls" muted="muted" width="360"></video>
+-->
+
+<br />
+
+> 💛 **Enjoyed what a smartphone can pull off?**
+> [**Subscribe to @spacetime.frames on YouTube**](https://youtube.com/@spacetime.frames?si=96DSNClkDrQWrNvc) if you love the work, and **Star ⭐ this repository** if you're inspired or building from your phone too!
+
+</div>
+
+---
+
+## 🧠 How It Works in 5 Seconds
+
+Pocket Studio splits filmmaking into two halves: a **Cloud Brain** (Gemini) that thinks, plans, and reviews, and a **Local Engine** (your Android phone in Termux) that builds, renders, and masters.
+
+```mermaid
+flowchart LR
+    A["☁️ Gemini App<br/>(Cloud Brain & Creative Director)"] <-->|"HTTPS Streamable MCP v2.1<br/>18 Tools + In-Chat Media Previews"| B["🔐 Pocket Studio MCP<br/>(Node.js + Cloudflare Tunnel)"]
+    B <-->|"Guarded Files, Shell,<br/>tmux & preview_media"| C["📱 Android Termux + agy<br/>(Local Engine & Turnip GPU)"]
+    C -->|"Local 3D / Audio / Mastering"| D["🎬 Three.js • HyperFrames<br/>Earshot • FFmpeg (-14 LUFS)"]
+    C -->|"Heavy Cycles & AI SFX Offload"| E["⚡ Cloud GPUs<br/>(Google Colab / Kaggle T4)"]
+    D --> F["🚀 Final Mastered Film<br/>(Verified via preview_media)"]
+    E --> F
+
+    style A fill:#172554,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+    style B fill:#1e1b4b,stroke:#a78bfa,stroke-width:2px,color:#f8fafc
+    style C fill:#0f2933,stroke:#22d3ee,stroke-width:2px,color:#f8fafc
+    style D fill:#1e293b,stroke:#67e8f9,stroke-width:1.5px,color:#f8fafc
+    style E fill:#2d1b0e,stroke:#f59e0b,stroke-width:1.5px,color:#fef3c7
+    style F fill:#142e23,stroke:#34d399,stroke-width:2px,color:#ecfdf5
+```
+
+> [!NOTE]
+> **Why this architecture feels like magic on mobile:** You never have to leave Gemini chat to check if a render, subtitle alignment, or audio waveform looks right. With **`preview_media`**, your phone sends back a compact inline preview plus an expiring 1-tap HTTPS HTML5 player link with smooth video scrubbing.
+
+---
+
+## 🛠️ Creative & Technical Stack
+
+Every department of a real film studio is mapped to lightweight, smartphone-friendly tools — here is **what we use and why**:
+
+| Department | Tools We Use | Why We Use It |
+| :--- | :--- | :--- |
+| **🌌 3D & Video Visuals** | **Three.js**, **HyperFrames**, **Remotion**, **Blender** (Turnip/Vulkan GPU on Termux + **Google Colab / Kaggle T4** GPU offload), **FFmpeg**, **Google Flow (Veo 3.1)**, **Canva** | Deterministic code-driven 3D space scenes, smooth camera choreography, shader-based nebulae/black holes, cloud-rendered Cycles shots when heavy raytracing is needed, plus generative visuals and thumbnails. |
+| **🔊 Sound Design (SFX & Foley)** | **Earshot** (CPU procedural SFX on Termux), **Soundbox / Mirli** (AI SFX & ambience on Colab T4 via MCP), **FFmpeg** (`-14.0 LUFS` mastering) | Custom sci-fi impacts, swells, and organic ambience generated without hunting generic stock libraries, then loudness-mastered cleanly to YouTube specs (`-14.0 LUFS`, `-1.5 dBTP`). |
+| **🎵 Music & Film Scoring** | **Google Flow Music (Lyria 3.5)**, **FL Studio Mobile** | Atmospheric documentary drones, pulse synthesizers, and narrative chapter cues sculpted around dialogue with intentional moments of acoustic silence. |
+| **🎙️ Voiceover & Subtitles** | **Google AI Studio Speech Playground (Gemini TTS)** + automated FFmpeg subtitle burn-in | Emotionally paced documentary narration paired with crisp, readable 3–4 word captions locked to frame-accurate timestamps. |
+| **🤖 Automation & Remote Control** | **Gemini App**, **Pocket Studio MCP v2.1 (18 tools)**, **Antigravity CLI (`agy`)**, **tmux**, **Cloudflare Tunnel** | Full hands-free orchestration from Gemini chat — file editing, background job dispatch, battery/storage checks, Android toast notifications, and instant `preview_media` inspection. |
+
+---
+
+## 📦 Repository Layout
+
+| Folder / File | What's Inside |
 | :--- | :--- |
-| `mcp-bridge/` | Node.js Streamable HTTP MCP server (`127.0.0.1:8765`), 18 guarded Termux tools (including `preview_media`), `runners.example.json`, and the `start-bridge.sh` launcher. |
-| `bin/` | Termux GPU & pipeline wrappers (`chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`). |
-| `studio-os/` | `AGENTS.md` (5-Gate protocol, 6-folder project contract, self-healing & escalation rules), `experience.md` (Termux/Turnip/FFmpeg lessons learned), `ESCALATION.template.md`, and `SOUNDBOX_PLAYBOOK.md`. |
+| `mcp-bridge/` | Node.js Streamable HTTP MCP server (`127.0.0.1:8765`, **v2.1.0**, **18 guarded Termux tools** including `preview_media`), `lib/guard.mjs`, `lib/mediaStore.mjs`, `runners.example.json`, and `start-bridge.sh`. |
+| `bin/` | Termux GPU & pipeline wrappers: `chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`. |
+| `studio-os/` | The self-healing Studio OS brain: `AGENTS.md` (5-Gate protocol & 6-folder project contract), `experience.md` (real Termux/Turnip/FFmpeg lessons learned), `ESCALATION.template.md`, and `SOUNDBOX_PLAYBOOK.md`. |
 | `vfx-kit/` | Lightweight VFX/shader kit build configuration (`package.json`, `build-kit.mjs`). |
 | `config/` | Sanitized configuration templates (`mcp_config.example.json`, `agy-settings.example.json`). |
+| `assets/` | Visual branding assets (`banner.svg`). |
 
-## Architecture: Cloud Brain + Local Engine
+---
 
-- **Cloud Brain (Gemini):** Research grounding (Gemini Notebook), Studio OS tracking (Google Sheets & Calendar), high-level creative direction, and remote execution via **Pocket Studio MCP** + **GitHub MCP**.
-- **Local Engine (`agy` on Termux):** Reads `AGENTS.md` + `experience.md`, builds Three.js/HyperFrames/Blender scenes, renders on Turnip GPU or Colab T4, runs FFmpeg `-14.0 LUFS` mastering, and logs unresolved blockers to `ESCALATION.md` with `termux-notification` alerts.
+## 🚀 Quick Start for Beginners
 
-## Quick Setup on Android Termux
+You can get Pocket Studio running on Android in **three simple phases**:
+1. **Install Termux & copy the Pocket Studio scripts** onto your phone.
+2. **Launch the MCP Bridge** (`start-bridge.sh`) to generate your private connector URL.
+3. **Paste the URL into the Gemini App** and start directing from chat.
 
-1. **Install base packages:**
+> [!TIP]
+> Click any section below to expand the exact copy-paste commands. If you're just exploring for inspiration, feel free to skim!
+
+<details>
+<summary><b>📥 Phase 1 — Install Pocket Studio on Android Termux (5 min)</b></summary>
+
+<br />
+
+1. **Install [Termux](https://f-droid.org/packages/com.termux/) and [Termux:API](https://f-droid.org/packages/com.termux.api/)** from F-Droid or GitHub *(avoid the outdated Play Store build)*.
+2. **Install base packages inside Termux:**
    ```bash
-   pkg update && pkg install -y nodejs tmux cloudflared curl termux-api git openssh
+   pkg update && pkg install -y nodejs tmux cloudflared curl termux-api git openssh ffmpeg
    ```
-   *(Also install the companion **Termux:API** Android app from F-Droid/GitHub for wake-lock, battery status, clipboard, and notifications.)*
-
-2. **Install wrappers:**
+3. **Clone this repository & install the pipeline wrappers:**
    ```bash
+   git clone https://github.com/mehhhtaabhi-dotcom/pocket-studio.git ~/pocket-studio
+   cd ~/pocket-studio
+
    mkdir -p ~/bin ~/space-studio
    cp bin/* ~/bin/
    chmod +x ~/bin/Colab ~/bin/blender-gpu ~/bin/chromium-turnip ~/bin/lemo-node \
             ~/bin/remotion-mp4 ~/bin/soundbox-live ~/bin/studio-bridge \
             ~/bin/studio-clean ~/bin/studio-new-project
    ```
-
-3. **Install Studio OS protocols:**
+4. **Install Studio OS protocols:**
    ```bash
    cp studio-os/AGENTS.md studio-os/experience.md ~/space-studio/
    cp studio-os/ESCALATION.template.md ~/space-studio/ESCALATION.md
    ```
-
-4. **Install Pocket Studio MCP Bridge:**
+5. **Install the Pocket Studio MCP Bridge:**
    ```bash
    cp -r mcp-bridge ~/space-studio/mcp-bridge
    chmod +x ~/space-studio/mcp-bridge/start-bridge.sh
    cp ~/space-studio/mcp-bridge/runners.example.json ~/space-studio/mcp-bridge/runners.json
    ```
-   Edit `~/space-studio/mcp-bridge/runners.json` if any binary paths differ on your device.
+   *(Optional: edit `~/space-studio/mcp-bridge/runners.json` if any binary paths differ on your device.)*
+6. **Configure `agy` MCP servers (optional for local GitHub integration):**
+   Copy `config/mcp_config.example.json` to `~/.gemini/config/mcp_config.json`, replace `YOUR_GITHUB_FINE_GRAINED_PAT` with your own fine-grained PAT, and lock permissions:
+   ```bash
+   chmod 600 ~/.gemini/config/mcp_config.json
+   ```
 
-5. **Configure `agy` MCP servers:**
-   Copy `config/mcp_config.example.json` to `~/.gemini/config/mcp_config.json`, replace `YOUR_GITHUB_FINE_GRAINED_PAT` with your own fine-grained PAT, and run `chmod 600 ~/.gemini/config/mcp_config.json`.
+</details>
 
----
+<details>
+<summary><b>🔌 Phase 2 — Connect Pocket Studio MCP to the Gemini App</b></summary>
 
-## Connecting Pocket Studio MCP to the Gemini App
+<br />
 
-Use `start-bridge.sh` to keep Termux awake, start the local MCP server, open an HTTPS Cloudflare tunnel, and print your ready-to-paste connector URL.
+Use `start-bridge.sh` to acquire an Android wake-lock, start the local MCP server, open an HTTPS Cloudflare Quick Tunnel, and copy your private connector URL.
 
 ### Step 1: Launch the Bridge in Termux
-
 ```bash
 ~/space-studio/mcp-bridge/start-bridge.sh start --copy
 ```
 
-What this script does automatically:
-- Acquires an Android **wake-lock** (`termux-wake-lock`) so Android does not suspend Termux in the background.
-- Generates a random 32-character `.token` (`chmod 600`) on first run if one does not exist.
+What this script automates for you:
+- Acquires `termux-wake-lock` so Android doesn't pause Termux in the background.
+- Generates a random 32-character `.token` (`chmod 600`) on first run.
 - Starts `node server.mjs` inside a detached `tmux` session named **`mcp-server`** (`127.0.0.1:8765`) and verifies `/health`.
 - Starts `cloudflared` inside a detached `tmux` session named **`mcp-tunnel`** pointing at your local port (`127.0.0.1:8765`).
-- Prints (and with `--copy`, copies to clipboard) your private connector URL in this format:
+- Prints (and with `--copy`, copies to your Android clipboard) your private connector URL:
   ```text
   https://<your-tunnel-host>/<YOUR_TOKEN>/mcp
   ```
 
 ### Step 2: Add as a Custom Connector in Gemini
-
-1. Open **Gemini** (Web or App) and go to **Settings → Connected Apps / Connectors** (or **MCP Servers / Custom Connectors**).
-2. Choose **Add custom MCP server / connector**.
-3. Fill in the connection fields:
+1. Open **Gemini** (Web or App) → **Settings → Connected Apps / Connectors** (or **MCP Servers / Custom Connectors**).
+2. Select **Add custom MCP server / connector**.
+3. Enter your details:
    - **Name:** `Pocket Studio MCP`
-   - **Server URL (Path-Token Auth — Easiest):** Paste the full `https://<your-tunnel-host>/<YOUR_TOKEN>/mcp` URL printed by `start-bridge.sh`.
-   - **Authentication:** `None` *(the secret token in the URL path authenticates each request via constant-time verification in `server.mjs`)*.
-   - **Alternative (Bearer Header Auth):** If your client supports custom headers, use `https://<your-tunnel-host>/mcp` as the URL and set header `Authorization: Bearer <YOUR_TOKEN>`.
-4. Save and enable the connector.
+   - **Server URL (Path-Token Auth — Easiest):** Paste `https://<your-tunnel-host>/<YOUR_TOKEN>/mcp` printed by `start-bridge.sh`.
+   - **Authentication:** `None` *(the secret token in the path authenticates each request using constant-time verification in `server.mjs`)*.
+   - **Alternative (Bearer Header Auth):** If your client supports custom headers, use `https://<your-tunnel-host>/mcp` and header `Authorization: Bearer <YOUR_TOKEN>`.
+4. Save and toggle the connector **ON**.
 
-### Step 3: Verify Live Connection
-
-In a Gemini chat with **Pocket Studio MCP** toggled **ON**, ask:
-
+### Step 3: Verify Your Live Connection
+In a Gemini chat with **Pocket Studio MCP** enabled, ask:
 ```text
 Run check_studio_env and device_status on Pocket Studio MCP.
 ```
+Gemini will respond with your Termux binaries, free storage, battery %, and RAM usage!
 
-Gemini should return your Termux binary paths, free storage, battery %, and RAM usage.
+> [!NOTE]
+> **About Cloudflare Quick Tunnel URLs:** Quick Tunnels generate a fresh random subdomain whenever `mcp-tunnel` restarts. Use `start-bridge.sh reload-server` after code updates to keep your existing URL unchanged, or swap in a **Cloudflare Named Tunnel** on your own domain for a permanent URL.
 
-### Daily Bridge Commands
+</details>
+
+<details>
+<summary><b>⚡ Phase 3 — Daily Bridge Commands (Cheat Sheet)</b></summary>
+
+<br />
 
 | Command | Action |
 | :--- | :--- |
 | `~/space-studio/mcp-bridge/start-bridge.sh` | Start wake-lock, `mcp-server`, and `mcp-tunnel` (safe to re-run; skips already running sessions). |
-| `~/space-studio/mcp-bridge/start-bridge.sh status` | Check server health and tunnel state without printing your secret token. |
-| `~/space-studio/mcp-bridge/start-bridge.sh url --copy` | Print and copy the active Gemini Connector URL. |
-| `~/space-studio/mcp-bridge/start-bridge.sh reload-server` | Reload only `mcp-server` after code updates while keeping the existing `mcp-tunnel` URL intact. |
+| `~/space-studio/mcp-bridge/start-bridge.sh status` | Check server health (`v2.1.0`, `18` tools) and tunnel state without exposing your secret token. |
+| `~/space-studio/mcp-bridge/start-bridge.sh url --copy` | Print and copy the active Gemini Connector URL to your clipboard. |
+| `~/space-studio/mcp-bridge/start-bridge.sh reload-server` | Reload **only** `mcp-server` after code edits while keeping your existing `mcp-tunnel` URL intact. |
 | `~/space-studio/mcp-bridge/start-bridge.sh restart` | Restart both tmux sessions and issue a fresh tunnel URL. |
-| `~/space-studio/mcp-bridge/start-bridge.sh stop` | Stop both tmux sessions and release wake-lock. |
+| `~/space-studio/mcp-bridge/start-bridge.sh stop` | Stop both tmux sessions and release Android wake-lock. |
 
-### In-Chat Media Previews (`preview_media`)
-
-Ask Gemini to preview any rendered still, MP4, or audio stem (e.g., *"Preview `/sdcard/SpaceStudio/Projects/.../06_Render/master.mp4`"*):
-- **Images:** Returns a downscaled inline MCP image + full-resolution HTTPS viewer link.
-- **Videos:** Returns a fast 3×3 keyframe contact sheet (`mode: "contact_sheet"` / `"auto"`) or single frame at any timestamp (`mode: "frame", timestamp_sec: 12`), `ffprobe` stats, and an expiring HTTPS HTML5 `<video>` player with HTTP `206` byte-range scrubbing.
-- **Audio:** Returns a waveform preview + `ffprobe` stats + expiring HTML5 `<audio>` player link.
-- **Security:** Preview links use random 128-bit IDs (`/view/<id>`, `/stream/<id>`) that auto-expire (`ttl_minutes`: default 30, max 120) and never expose your master `.token` or raw Termux paths.
-
-> **Tip on Tunnel URLs:** Cloudflare Quick Tunnels generate a new random subdomain whenever `mcp-tunnel` restarts, so update the URL in Gemini's connector settings after a restart. For a permanent URL that never changes, replace the `cloudflared` command with a Cloudflare Named Tunnel bound to your own domain.
+</details>
 
 ---
 
-## 5-Gate Production Workflow
+## 🔍 Pocket Studio MCP v2.1 (18 Tools)
 
-1. **Gate 1 — Research & Pre-Production:** Run `studio-new-project <NN_project-slug>` to scaffold `/sdcard/SpaceStudio/Projects/<NN_project-slug>/{01_Assets_Materials,02_Scripts_Docs,03_Music_SFX/VO,04_Files,05_Logs,06_Render}` and seed `STATUS.md`.
-2. **Gate 2 — Visual Look-Dev & Stills:** Build in isolation passes, pass `hyperframes lint`, and approve GPU snapshot stills before full renders.
-3. **Gate 3 — Picture Lock & Overlays:** Lock silent visual cuts + verified 3–4 word burned subtitles in `06_Render/`.
-4. **Gate 4 — Sound Design, Score & Mastering:** Resample stems to `48000 Hz` stereo, carve vocal pocket, split streams around true silence, master to `-14.0 LUFS` (`TP=-1.5`, `LRA=9`).
-5. **Gate 5 — Publish, Backup & Prune:** Back up with `rclone copy` (never `rclone sync`), prune local scratch builds, and close out the episode.
+Pocket Studio MCP exposes **18 guarded tools** so Gemini can safely operate your Termux studio without ever touching `.token` or killing its own server/tunnel sessions.
 
-## Security Note
+<details>
+<summary><b>🧰 View All 18 Tools &amp; How <code>preview_media</code> Works</b></summary>
 
-Never commit `.token`, `.env`, `audit.log`, `rclone.conf`, SSH private keys, live `~/.gemini/config/mcp_config.json`, or active Cloudflare Quick Tunnel URLs. All real secrets are blocked via `.gitignore`.
+<br />
+
+| Category | Tools | Purpose |
+| :--- | :--- | :--- |
+| **Filesystem (5)** | `fs_list`, `fs_read`, `fs_write`, `fs_patch`, `fs_manage` | Browse, read, edit, and organize project files safely inside Termux (`~`) and `/sdcard`. |
+| **Shell & Runners (6)** | `run_cmd`, `check_studio_env`, `dispatch_task`, `list_tasks`, `check_task`, `kill_task` | Run guarded bash pipelines or launch long background renders (`agy`, `colab`, `kaggle`, `blender`, `hyperframes`, `ffmpeg`) in detached `tmux` jobs. |
+| **tmux Control (3)** | `tmux_list`, `tmux_read`, `tmux_send` | Monitor live render panes and interact with running sessions (protects `mcp-server` & `mcp-tunnel`). |
+| **Android Device (3)** | `device_status`, `device_notify`, `clipboard_io` | Check phone battery/thermals/RAM/storage, trigger Android notifications/toasts, and sync clipboard. |
+| **In-Chat Media Preview (1)** | **`preview_media`** | Inspect generated images, videos, and audio right inside Gemini chat without opening File Manager or Gallery! |
+
+### How `preview_media` Works
+Ask Gemini: *"Preview `/sdcard/SpaceStudio/Projects/.../06_Render/master.mp4`"*
+- **Images (`.png`, `.jpg`, `.jpeg`, `.webp`):** Downscales via `ffmpeg` (max `1024px` JPEG) into an inline MCP image + `ffprobe` stats + expiring full-res HTTPS viewer link.
+- **Videos (`.mp4`, `.mov`, `.webm`, `.mkv`):** Generates a fast **3×3 keyframe contact sheet** (`mode: "auto"` / `"contact_sheet"`) or any exact single frame (`mode: "frame", timestamp_sec: 12`), returns `ffprobe` video/audio stats, and opens a dark mobile-friendly HTML5 `<video controls playsinline>` player backed by full **HTTP `206` byte-range scrubbing**.
+- **Audio (`.wav`, `.mp3`, `.m4a`, `.flac`, `.ogg`):** Generates an `ffmpeg` `showwavespic` waveform preview + `ffprobe` specs + HTML5 `<audio>` player link.
+- **Zero-Leak Ephemeral Security:** Preview links use random 128-bit hex IDs (`/view/<id>`, `/stream/<id>`) that auto-expire (`ttl_minutes`: default `30`, max `120`) and **never** expose your master `.token` or raw Termux filesystem paths.
+
+</details>
+
+---
+
+## 🚦 5-Gate Production OS
+
+To keep solo smartphone productions consistent and crash-resistant, Pocket Studio follows a 5-Gate Production OS defined in `studio-os/AGENTS.md`:
+
+<details>
+<summary><b>📋 Expand the 5-Gate Studio Workflow</b></summary>
+
+<br />
+
+1. **Gate 1 — Research & Pre-Production:** Run `studio-new-project <NN_project-slug>` to scaffold `/sdcard/SpaceStudio/Projects/<NN_project-slug>/{01_Assets_Materials,02_Scripts_Docs,03_Music_SFX/VO,04_Files,05_Logs,06_Render}` and initialize `STATUS.md`.
+2. **Gate 2 — Visual Look-Dev & Stills:** Build scenes in isolated passes, pass `hyperframes lint`, and inspect GPU snapshot stills via `preview_media` before committing to full video renders.
+3. **Gate 3 — Picture Lock & Overlays:** Lock silent visual cuts plus verified, crisp 3–4 word burned-in subtitles inside `06_Render/`.
+4. **Gate 4 — Sound Design, Score & Mastering:** Resample stems to `48000 Hz` stereo, carve the vocal pocket, preserve intentional moments of true silence, and master with FFmpeg to `-14.0 LUFS` (`TP=-1.5`, `LRA=9`).
+5. **Gate 5 — Publish, Backup & Prune:** Back up finished masters using `rclone copy` *(never `rclone sync`)*, prune temporary scratch files to protect phone storage, and close out the episode.
+
+</details>
+
+---
+
+## 🔐 Security & Privacy
+
+> [!IMPORTANT]
+> **Never commit secrets or live tunnel URLs.**
+> Do not commit `.token`, `.env`, `audit.log`, `rclone.conf`, SSH private keys, live `~/.gemini/config/mcp_config.json`, or active Cloudflare Quick Tunnel URLs. All local secret files are already blocked in `.gitignore`, and `mcp-bridge/lib/guard.mjs` blocks MCP access to `.token` and protects the `mcp-server` and `mcp-tunnel` sessions.
+
+---
+
+<div align="center">
+
+### 🌌 Keep Creating — Anywhere, From Any Device
+
+If Pocket Studio sparked an idea or helped you build from your phone:
+
+[![Subscribe on YouTube](https://img.shields.io/badge/Subscribe_on_YouTube-@spacetime.frames-ff0033?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/@spacetime.frames?si=96DSNClkDrQWrNvc)
+[![Star This Repo](https://img.shields.io/badge/Star_%E2%AD%90_This_Repo-pocket--studio-f59e0b?style=for-the-badge&logo=github&logoColor=white)](https://github.com/mehhhtaabhi-dotcom/pocket-studio)
+
+<sub>Built on Android Termux with passion, curiosity, and a lot of late-night FFmpeg commands.</sub>
+
+</div>
