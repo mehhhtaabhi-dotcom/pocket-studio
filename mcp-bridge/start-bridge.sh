@@ -4,7 +4,7 @@
 # and Cloudflare Quick Tunnel (tmux: mcp-tunnel).
 #
 # Usage:
-#   ./start-bridge.sh [start|stop|restart|status|url] [--copy]
+#   ./start-bridge.sh [start|stop|restart|reload-server|status|url] [--copy]
 
 set -euo pipefail
 
@@ -211,6 +211,23 @@ case "$CMD" in
   stop)
     stop_bridge
     ;;
+  reload-server)
+    require_bin node nodejs
+    require_bin tmux tmux
+    require_bin curl curl
+    ensure_files
+    if tmux has-session -t "$SERVER_SESSION" 2>/dev/null; then
+      tmux kill-session -t "$SERVER_SESSION"
+      sleep 1
+    fi
+    tmux new-session -d -s "$SERVER_SESSION" -c "$BRIDGE_DIR" "PORT=${PORT} node server.mjs"
+    if ! wait_for_health; then
+      echo "Error: MCP server failed health check. Inspect: tmux attach -t $SERVER_SESSION" >&2
+      exit 1
+    fi
+    echo "Reloaded '$SERVER_SESSION' without restarting '$TUNNEL_SESSION' (tunnel URL unchanged)."
+    echo "Health OK: $(curl -fsS "${LOCAL_ORIGIN}/health")"
+    ;;
   restart)
     stop_bridge
     sleep 1
@@ -223,11 +240,11 @@ case "$CMD" in
     show_url
     ;;
   -h|--help|help)
-    echo "Usage: $0 [start|stop|restart|status|url] [--copy]"
+    echo "Usage: $0 [start|stop|restart|reload-server|status|url] [--copy]"
     ;;
   *)
     echo "Unknown command: $CMD" >&2
-    echo "Usage: $0 [start|stop|restart|status|url] [--copy]" >&2
+    echo "Usage: $0 [start|stop|restart|reload-server|status|url] [--copy]" >&2
     exit 1
     ;;
 esac

@@ -2,15 +2,18 @@ import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { TOKEN_FILE, textResult } from "./lib/guard.mjs";
+import { handleMediaRequest, resolvePublicOrigin } from "./lib/mediaStore.mjs";
 import { fsTools } from "./tools/fs.mjs";
 import { shellTools } from "./tools/shell.mjs";
 import { tmuxTools } from "./tools/tmux.mjs";
 import { deviceTools } from "./tools/device.mjs";
+import { mediaTools } from "./tools/media.mjs";
 
+const VERSION = "2.1.0";
 const PORT = Number(process.env.PORT || 8765);
 const HOST = "127.0.0.1";
 const TOKEN = fs.readFileSync(TOKEN_FILE, "utf8").trim();
-const ALL_TOOLS = [...fsTools, ...shellTools, ...tmuxTools, ...deviceTools];
+const ALL_TOOLS = [...fsTools, ...shellTools, ...tmuxTools, ...deviceTools, ...mediaTools];
 const TOOL_MAP = new Map(ALL_TOOLS.map((t) => [t.name, t]));
 const TOOL_SCHEMAS = ALL_TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
 
@@ -39,7 +42,7 @@ function readBody(req) {
   });
 }
 
-async function handleRpc(msg) {
+async function handleRpc(msg, ctx) {
   const { id, method, params = {} } = msg;
   if (id === undefined || id === null) return null; // notification
   try {
@@ -50,7 +53,7 @@ async function handleRpc(msg) {
         result: {
           protocolVersion: params.protocolVersion || "2025-03-26",
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "pocket-studio-mcp", version: "2.0.0" }
+          serverInfo: { name: "pocket-studio-mcp", version: VERSION }
         }
       };
     }
@@ -60,7 +63,7 @@ async function handleRpc(msg) {
       const tool = TOOL_MAP.get(params.name);
       if (!tool) return { jsonrpc: "2.0", id, error: { code: -32601, message: `Unknown tool: ${params.name}` } };
       try {
-        const result = await tool.handler(params.arguments || {});
+        const result = await tool.handler(params.arguments || {}, ctx);
         return { jsonrpc: "2.0", id, result };
       } catch (err) {
         return { jsonrpc: "2.0", id, result: textResult({ error: err.message }, true) };
@@ -75,13 +78,14 @@ async function handleRpc(msg) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${HOST}:${PORT}`);
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id, Range");
+  res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE, OPTIONS");
   if (req.method === "OPTIONS") return res.writeHead(204).end();
   if (req.method === "GET" && url.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify({ ok: true, version: "2.0.0", tools: TOOL_SCHEMAS.length }));
+    return res.end(JSON.stringify({ ok: true, version: VERSION, tools: TOOL_SCHEMAS.length }));
   }
+  if (handleMediaRequest(req, res, url)) return;
   if (!isAuthed(req, url.pathname)) return res.writeHead(404).end("Not found");
   if (req.method === "DELETE") return res.writeHead(204).end();
   if (req.method === "GET") return res.writeHead(405, { Allow: "POST, DELETE, OPTIONS" }).end();
@@ -89,8 +93,9 @@ const server = http.createServer(async (req, res) => {
 
   try {
     const payload = JSON.parse(await readBody(req));
+    const ctx = { origin: resolvePublicOrigin(req, HOST, PORT) };
     const isBatch = Array.isArray(payload);
-    const results = (await Promise.all((isBatch ? payload : [payload]).map(handleRpc))).filter(Boolean);
+    const results = (await Promise.all((isBatch ? payload : [payload]).map((m) => handleRpc(m, ctx)))).filter(Boolean);
     if (results.length === 0) return res.writeHead(202).end();
     const headers = { "Content-Type": "application/json" };
     if (!isBatch && payload.method === "initialize") headers["Mcp-Session-Id"] = crypto.randomUUID();
@@ -103,5 +108,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Pocket Studio MCP v2.0 listening on http://${HOST}:${PORT} (${TOOL_SCHEMAS.length} tools)`);
+  console.log(`Pocket Studio MCP v${VERSION} listening on http://${HOST}:${PORT} (${TOOL_SCHEMAS.length} tools)`);
 });

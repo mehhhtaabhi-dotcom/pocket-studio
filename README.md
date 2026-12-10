@@ -1,12 +1,12 @@
 # Pocket Studio (Android Termux)
 
-A smartphone-first 3D/AI video production studio running natively on **Android Termux**, combining a 17-tool Streamable HTTP MCP bridge (`pocket-studio-mcp`), **Antigravity CLI (`agy`)**, **Turnip/Vulkan GPU wrappers**, **HyperFrames / Three.js / Remotion / Blender** tooling, and a self-healing **5-Gate Production OS**.
+A smartphone-first 3D/AI video production studio running natively on **Android Termux**, combining an 18-tool Streamable HTTP MCP bridge (`pocket-studio-mcp`), **Antigravity CLI (`agy`)**, **Turnip/Vulkan GPU wrappers**, **HyperFrames / Three.js / Remotion / Blender** tooling, and a self-healing **5-Gate Production OS**.
 
 ## Repository Layout
 
 | Path | Description |
 | :--- | :--- |
-| `mcp-bridge/` | Node.js Streamable HTTP MCP server (`127.0.0.1:8765`), 17 guarded Termux tools, `runners.example.json`, and the `start-bridge.sh` launcher. |
+| `mcp-bridge/` | Node.js Streamable HTTP MCP server (`127.0.0.1:8765`), 18 guarded Termux tools (including `preview_media`), `runners.example.json`, and the `start-bridge.sh` launcher. |
 | `bin/` | Termux GPU & pipeline wrappers (`chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`). |
 | `studio-os/` | `AGENTS.md` (5-Gate protocol, 6-folder project contract, self-healing & escalation rules), `experience.md` (Termux/Turnip/FFmpeg lessons learned), `ESCALATION.template.md`, and `SOUNDBOX_PLAYBOOK.md`. |
 | `vfx-kit/` | Lightweight VFX/shader kit build configuration (`package.json`, `build-kit.mjs`). |
@@ -101,8 +101,17 @@ Gemini should return your Termux binary paths, free storage, battery %, and RAM 
 | `~/space-studio/mcp-bridge/start-bridge.sh` | Start wake-lock, `mcp-server`, and `mcp-tunnel` (safe to re-run; skips already running sessions). |
 | `~/space-studio/mcp-bridge/start-bridge.sh status` | Check server health and tunnel state without printing your secret token. |
 | `~/space-studio/mcp-bridge/start-bridge.sh url --copy` | Print and copy the active Gemini Connector URL. |
+| `~/space-studio/mcp-bridge/start-bridge.sh reload-server` | Reload only `mcp-server` after code updates while keeping the existing `mcp-tunnel` URL intact. |
 | `~/space-studio/mcp-bridge/start-bridge.sh restart` | Restart both tmux sessions and issue a fresh tunnel URL. |
 | `~/space-studio/mcp-bridge/start-bridge.sh stop` | Stop both tmux sessions and release wake-lock. |
+
+### In-Chat Media Previews (`preview_media`)
+
+Ask Gemini to preview any rendered still, MP4, or audio stem (e.g., *"Preview `/sdcard/SpaceStudio/Projects/.../06_Render/master.mp4`"*):
+- **Images:** Returns a downscaled inline MCP image + full-resolution HTTPS viewer link.
+- **Videos:** Returns a fast 3×3 keyframe contact sheet (`mode: "contact_sheet"` / `"auto"`) or single frame at any timestamp (`mode: "frame", timestamp_sec: 12`), `ffprobe` stats, and an expiring HTTPS HTML5 `<video>` player with HTTP `206` byte-range scrubbing.
+- **Audio:** Returns a waveform preview + `ffprobe` stats + expiring HTML5 `<audio>` player link.
+- **Security:** Preview links use random 128-bit IDs (`/view/<id>`, `/stream/<id>`) that auto-expire (`ttl_minutes`: default 30, max 120) and never expose your master `.token` or raw Termux paths.
 
 > **Tip on Tunnel URLs:** Cloudflare Quick Tunnels generate a new random subdomain whenever `mcp-tunnel` restarts, so update the URL in Gemini's connector settings after a restart. For a permanent URL that never changes, replace the `cloudflared` command with a Cloudflare Named Tunnel bound to your own domain.
 
