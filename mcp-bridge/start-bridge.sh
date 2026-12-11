@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
 # Pocket Studio MCP Launcher for Android Termux
 # Manages Android wake-lock, local MCP Node server (tmux: mcp-server),
-# and Cloudflare Quick Tunnel (tmux: mcp-tunnel).
+# and Cloudflare Tunnel (Named Tunnel when TUNNEL_NAME is set, or Quick Tunnel).
+#
+# Optional config file: ~/.config/pocket-studio/bridge.env
+#   PUBLIC_URL="https://your-domain.example"
+#   TUNNEL_NAME="pocket-studio"
+#   TUNNEL_CONFIG="$HOME/.cloudflared/config.yml"
 #
 # Usage:
 #   ./start-bridge.sh [start|stop|restart|reload-server|status|url] [--copy]
 
 set -euo pipefail
+
+BRIDGE_ENV_FILE="${BRIDGE_ENV_FILE:-$HOME/.config/pocket-studio/bridge.env}"
+if [ -f "$BRIDGE_ENV_FILE" ]; then
+  # shellcheck disable=SC1090
+  source "$BRIDGE_ENV_FILE"
+fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -f "$SCRIPT_DIR/server.mjs" ]; then
@@ -18,6 +29,11 @@ fi
 BRIDGE_DIR="${BRIDGE_DIR:-$DEFAULT_BRIDGE_DIR}"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8765}"
+TUNNEL_NAME="${TUNNEL_NAME:-}"
+TUNNEL_CONFIG="${TUNNEL_CONFIG:-$HOME/.cloudflared/config.yml}"
+PUBLIC_URL="${PUBLIC_URL:-}"
+ALLOWED_HOSTS="${ALLOWED_HOSTS:-}"
+DISABLE_SHELL="${DISABLE_SHELL:-}"
 
 if ! [[ "$PORT" =~ ^[0-9]+$ ]] || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
   echo "Error: Invalid PORT '$PORT' (must be 1-65535)." >&2
@@ -25,6 +41,23 @@ if ! [[ "$PORT" =~ ^[0-9]+$ ]] || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; th
 fi
 if ! [[ "$HOST" =~ ^[a-zA-Z0-9.:-]+$ ]]; then
   echo "Error: Invalid HOST '$HOST'." >&2
+  exit 1
+fi
+if [ -n "$TUNNEL_NAME" ] && ! [[ "$TUNNEL_NAME" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+  echo "Error: Invalid TUNNEL_NAME '$TUNNEL_NAME'." >&2
+  exit 1
+fi
+
+if [ -n "$TUNNEL_NAME" ] && [ -z "$PUBLIC_URL" ] && [ -f "$TUNNEL_CONFIG" ]; then
+  DETECTED_HOST="$(awk '/^[[:space:]]*-[[:space:]]*hostname:[[:space:]]*/ { sub(/.*hostname:[[:space:]]*/, ""); gsub(/["'\''[:space:]]/, ""); print; exit }' "$TUNNEL_CONFIG")"
+  if [ -n "$DETECTED_HOST" ]; then
+    PUBLIC_URL="https://${DETECTED_HOST}"
+  fi
+fi
+
+PUBLIC_URL="${PUBLIC_URL%/}"
+if [ -n "$PUBLIC_URL" ] && ! [[ "$PUBLIC_URL" =~ ^https?://[a-zA-Z0-9._:/-]+$ ]]; then
+  echo "Error: Invalid PUBLIC_URL '$PUBLIC_URL'." >&2
   exit 1
 fi
 
@@ -40,6 +73,10 @@ COPY_FLAG=false
 for arg in "$@"; do
   [ "$arg" = "--copy" ] && COPY_FLAG=true
 done
+
+is_named_tunnel() {
+  [ -n "$TUNNEL_NAME" ]
+}
 
 require_bin() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -73,8 +110,30 @@ ensure_files() {
   fi
 }
 
+build_server_cmd() {
+  local cmd="PORT=$(printf '%q' "$PORT")"
+  if [ -n "$PUBLIC_URL" ]; then
+    cmd+=" PUBLIC_URL=$(printf '%q' "$PUBLIC_URL")"
+  fi
+  if [ -n "$ALLOWED_HOSTS" ]; then
+    cmd+=" ALLOWED_HOSTS=$(printf '%q' "$ALLOWED_HOSTS")"
+  fi
+  if [ -n "$DISABLE_SHELL" ]; then
+    cmd+=" DISABLE_SHELL=$(printf '%q' "$DISABLE_SHELL")"
+  fi
+  cmd+=" node server.mjs"
+  printf '%s\n' "$cmd"
+}
+
 get_tunnel_url() {
   if ! tmux has-session -t "$TUNNEL_SESSION" 2>/dev/null; then
+    return 1
+  fi
+  if is_named_tunnel; then
+    if [ -n "$PUBLIC_URL" ]; then
+      printf '%s\n' "$PUBLIC_URL"
+      return 0
+    fi
     return 1
   fi
   tmux capture-pane -pt "$TUNNEL_SESSION" -S -200 2>/dev/null \
@@ -95,6 +154,17 @@ wait_for_health() {
 
 wait_for_tunnel() {
   local i url
+  if is_named_tunnel; then
+    for i in $(seq 1 25); do
+      if tmux capture-pane -pt "$TUNNEL_SESSION" -S -200 2>/dev/null | grep -q 'Registered tunnel connection'; then
+        printf '%s\n' "${PUBLIC_URL:-named:${TUNNEL_NAME}}"
+        return 0
+      fi
+      sleep 1
+    done
+    return 1
+  fi
+
   for i in $(seq 1 25); do
     url="$(get_tunnel_url || true)"
     if [ -n "$url" ]; then
@@ -119,7 +189,11 @@ print_connector_info() {
   echo "Gemini Connector URL:  ${full_url}"
   echo "(Preferred when client supports headers): URL=${base_url}/mcp  |  Authorization: Bearer <token>"
   echo ""
-  echo "Tip: Keep this URL private and stop the bridge when not in use. Quick Tunnel URLs change when '$TUNNEL_SESSION' restarts."
+  if is_named_tunnel; then
+    echo "Tip: Permanent Named Tunnel ('${TUNNEL_NAME}') active. Keep this URL private; Gemini stays connected across restarts."
+  else
+    echo "Tip: Keep this URL private and stop the bridge when not in use. Quick Tunnel URLs change when '$TUNNEL_SESSION' restarts."
+  fi
 
   if [ "$COPY_FLAG" = true ]; then
     if command -v termux-clipboard-set >/dev/null 2>&1; then
@@ -148,7 +222,9 @@ start_bridge() {
   if tmux has-session -t "$SERVER_SESSION" 2>/dev/null; then
     echo "[2/3] tmux session '$SERVER_SESSION' already running."
   else
-    tmux new-session -d -s "$SERVER_SESSION" -c "$BRIDGE_DIR" "PORT=${PORT} node server.mjs"
+    local server_cmd
+    server_cmd="$(build_server_cmd)"
+    tmux new-session -d -s "$SERVER_SESSION" -c "$BRIDGE_DIR" "$server_cmd"
     echo "[2/3] Started tmux session '$SERVER_SESSION' on ${HOST}:${PORT}."
   fi
 
@@ -161,13 +237,24 @@ start_bridge() {
   if tmux has-session -t "$TUNNEL_SESSION" 2>/dev/null; then
     echo "[3/3] tmux session '$TUNNEL_SESSION' already running."
   else
-    tmux new-session -d -s "$TUNNEL_SESSION" "cloudflared tunnel --url ${LOCAL_ORIGIN} --no-autoupdate"
-    echo "[3/3] Started tmux session '$TUNNEL_SESSION' (waiting for Cloudflare URL...)."
+    if is_named_tunnel; then
+      if [ ! -f "$TUNNEL_CONFIG" ]; then
+        echo "Error: TUNNEL_CONFIG not found at $TUNNEL_CONFIG" >&2
+        exit 1
+      fi
+      local tunnel_cmd
+      tunnel_cmd="cloudflared tunnel --no-autoupdate --config $(printf '%q' "$TUNNEL_CONFIG") run $(printf '%q' "$TUNNEL_NAME")"
+      tmux new-session -d -s "$TUNNEL_SESSION" "$tunnel_cmd"
+      echo "[3/3] Started Named Tunnel '$TUNNEL_NAME' in tmux '$TUNNEL_SESSION' (waiting for Cloudflare edge connection...)."
+    else
+      tmux new-session -d -s "$TUNNEL_SESSION" "cloudflared tunnel --url ${LOCAL_ORIGIN} --no-autoupdate"
+      echo "[3/3] Started Quick Tunnel in tmux '$TUNNEL_SESSION' (waiting for Cloudflare URL...)."
+    fi
   fi
 
   local tunnel_url
   if ! tunnel_url="$(wait_for_tunnel)"; then
-    echo "Error: Timed out waiting for tunnel URL. Inspect: tmux attach -t $TUNNEL_SESSION" >&2
+    echo "Error: Timed out waiting for tunnel connection. Inspect: tmux attach -t $TUNNEL_SESSION" >&2
     exit 1
   fi
 
@@ -200,7 +287,15 @@ show_status() {
   if tmux has-session -t "$TUNNEL_SESSION" 2>/dev/null; then
     local url
     url="$(get_tunnel_url || true)"
-    echo "mcp-tunnel: RUNNING (${url:-URL pending})"
+    if is_named_tunnel; then
+      local state="connecting"
+      if tmux capture-pane -pt "$TUNNEL_SESSION" -S -200 2>/dev/null | grep -q 'Registered tunnel connection'; then
+        state="connected"
+      fi
+      echo "mcp-tunnel: RUNNING (named: ${TUNNEL_NAME}, ${state}, ${url:-PUBLIC_URL unset})"
+    else
+      echo "mcp-tunnel: RUNNING (${url:-URL pending})"
+    fi
   else
     echo "mcp-tunnel: STOPPED"
   fi
@@ -233,7 +328,8 @@ case "$CMD" in
       tmux kill-session -t "$SERVER_SESSION"
       sleep 1
     fi
-    tmux new-session -d -s "$SERVER_SESSION" -c "$BRIDGE_DIR" "PORT=${PORT} node server.mjs"
+    server_cmd="$(build_server_cmd)"
+    tmux new-session -d -s "$SERVER_SESSION" -c "$BRIDGE_DIR" "$server_cmd"
     if ! wait_for_health; then
       echo "Error: MCP server failed health check. Inspect: tmux attach -t $SERVER_SESSION" >&2
       exit 1
