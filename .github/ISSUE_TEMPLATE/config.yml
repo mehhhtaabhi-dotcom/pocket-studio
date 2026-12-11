@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/mehhhtaabhi-dotcom/pocket-studio/security/advisories/new
+    about: Please report security issues privately here instead of opening a public issue.
+  - name: Watch Pocket Studio Showcase (@spacetime.frames)
+    url: https://youtube.com/@spacetime.frames
+    about: See finished 3D documentaries built with Pocket Studio on YouTube.

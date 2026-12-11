@@ -1,0 +1,63 @@
+name: Bug Report
+description: Report a bug, crash, or unexpected error in Pocket Studio
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Pocket Studio!
+        **Safety check:** Please remove any `.token`, API keys, PATs, or active tunnel URLs before pasting logs.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which part of Pocket Studio is affected?
+      options:
+        - MCP Bridge / start-bridge.sh
+        - Gemini Custom Connector / preview_media
+        - Three.js / HyperFrames / Remotion
+        - Blender / Turnip GPU Wrappers
+        - Audio / FFmpeg / Soundbox
+        - Installation / Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device & Environment
+      description: Phone model, chipset (Snapdragon / MediaTek / Exynos / Tensor) or Linux/macOS, and Android/Termux version
+      placeholder: "e.g., Android 14, Snapdragon 870, Termux (F-Droid), Node v22"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run '...'
+        2. Trigger '...'
+        3. See error
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant terminal output / logs
+      description: Paste any error messages (double-check that no tokens or private URLs are included).
+      render: shell
+    validations:
+      required: false

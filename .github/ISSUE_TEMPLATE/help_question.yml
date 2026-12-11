@@ -1,0 +1,26 @@
+name: Setup Help & Questions
+description: Stuck setting up Termux, Gemini Connectors, or your first render? Ask here!
+title: "[Help]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        New to Termux, MCP, or GitHub? No problem — tell us where you got stuck and we'll help you get running.
+        **Reminder:** Never paste your `.token`, GitHub PAT, or live tunnel URL.
+
+  - type: input
+    id: device
+    attributes:
+      label: Phone / OS & Chipset
+      placeholder: "e.g., Redmi Note 12 (Snapdragon), Android 13, Termux from F-Droid"
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Where are you stuck?
+      description: Share the step you're on and what you see on screen.
+    validations:
+      required: true

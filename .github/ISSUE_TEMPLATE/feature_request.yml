@@ -1,0 +1,33 @@
+name: Feature Request / Idea
+description: Suggest a new tool, chipset helper, workflow template, or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Got an idea to make Pocket Studio even better for mobile creators? Share it below!
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem or creative goal does this help with?
+      placeholder: "e.g., I want to automatically export 16:9 and 9:16 versions or add a new MCP tool..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this working.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Any reference links, tools, skills, or screenshots.
+    validations:
+      required: false
