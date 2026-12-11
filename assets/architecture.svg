@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="1000" height="520" role="img" aria-label="Pocket Studio Architecture — Gemini App Cloud Brain connected via Pocket Studio MCP to Android Termux, local 3D/audio pipeline, Cloud GPUs, and Final Mastered Film">
+  <defs>
+    <!-- Deep cosmic background -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050814" />
+      <stop offset="50%" stop-color="#0d1330" />
+      <stop offset="85%" stop-color="#171238" />
+      <stop offset="100%" stop-color="#090d1f" />
+    </linearGradient>
+
+    <!-- Nebula glows -->
+    <radialGradient id="cyanGlow" cx="18%" cy="20%" r="45%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22" />
+      <stop offset="60%" stop-color="#0ea5e9" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="violetGlow" cx="52%" cy="22%" r="40%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.22" />
+      <stop offset="60%" stop-color="#6366f1" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="amberGlow" cx="84%" cy="62%" r="38%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.18" />
+      <stop offset="60%" stop-color="#ea580c" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="emeraldGlow" cx="58%" cy="90%" r="42%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.18" />
+      <stop offset="65%" stop-color="#10b981" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="frameGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="50%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+
+    <linearGradient id="returnGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="55%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+
+    <clipPath id="outerClip">
+      <rect x="4" y="4" width="992" height="512" rx="20" ry="20" />
+    </clipPath>
+
+    <!-- Arrowhead markers -->
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa" />
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b" />
+    </marker>
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399" />
+    </marker>
+  </defs>
+
+  <g clip-path="url(#outerClip)">
+    <!-- Background layers -->
+    <rect x="4" y="4" width="992" height="512" fill="url(#bgGrad)" />
+    <rect x="4" y="4" width="992" height="512" fill="url(#cyanGlow)" />
+    <rect x="4" y="4" width="992" height="512" fill="url(#violetGlow)" />
+    <rect x="4" y="4" width="992" height="512" fill="url(#amberGlow)" />
+    <rect x="4" y="4" width="992" height="512" fill="url(#emeraldGlow)" />
+
+    <!-- Subtle grid -->
+    <g stroke="#94a3b8" stroke-opacity="0.055" stroke-width="1">
+      <line x1="0" y1="130" x2="1000" y2="130" />
+      <line x1="0" y1="260" x2="1000" y2="260" />
+      <line x1="0" y1="390" x2="1000" y2="390" />
+      <line x1="200" y1="0" x2="200" y2="520" />
+      <line x1="400" y1="0" x2="400" y2="520" />
+      <line x1="600" y1="0" x2="600" y2="520" />
+      <line x1="800" y1="0" x2="800" y2="520" />
+    </g>
+
+    <!-- Subtle starfield -->
+    <g fill="#f8fafc">
+      <circle cx="58" cy="28" r="1.2" opacity="0.6" />
+      <circle cx="290" cy="36" r="1.4" opacity="0.55" fill="#67e8f9" />
+      <circle cx="512" cy="24" r="1.1" opacity="0.45" />
+      <circle cx="764" cy="34" r="1.5" opacity="0.7" fill="#c4b5fd" />
+      <circle cx="942" cy="28" r="1.3" opacity="0.65" fill="#fde68a" />
+      <circle cx="34" cy="244" r="1.2" opacity="0.5" />
+      <circle cx="972" cy="222" r="1.3" opacity="0.6" fill="#67e8f9" />
+      <circle cx="62" cy="482" r="1.4" opacity="0.55" fill="#34d399" />
+      <circle cx="964" cy="492" r="1.2" opacity="0.5" />
+    </g>
+
+    <!-- Header bar -->
+    <circle cx="46" cy="34" r="4" fill="#22d3ee" />
+    <text x="60" y="38.5" fill="#a5f3fc" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="1.6">POCKET STUDIO ARCHITECTURE  •  CLOUD BRAIN + LOCAL ANDROID ENGINE</text>
+
+    <!-- ================= CONNECTORS ================= -->
+    <!-- A <-> B -->
+    <line x1="302" y1="127" x2="366" y2="127" stroke="#a78bfa" stroke-width="2.2" marker-start="url(#arrowViolet)" marker-end="url(#arrowViolet)" />
+    <text x="334" y="114" text-anchor="middle" fill="#c4b5fd" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="700">HTTPS MCP</text>
+    <text x="334" y="146" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">18 Tools</text>
+
+    <!-- B <-> C -->
+    <line x1="634" y1="127" x2="698" y2="127" stroke="#38bdf8" stroke-width="2.2" marker-start="url(#arrowCyan)" marker-end="url(#arrowCyan)" />
+    <text x="666" y="114" text-anchor="middle" fill="#7dd3fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="700">Local Bridge</text>
+    <text x="666" y="146" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Guarded</text>
+
+    <!-- C -> D (Local Pipeline) -->
+    <path d="M 832 188 L 832 214 Q 832 222 824 222 L 418 222 Q 410 222 410 230 L 410 252" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)" />
+    <rect x="520" y="209" width="166" height="24" rx="12" fill="#0b152b" stroke="#38bdf8" stroke-opacity="0.45" />
+    <text x="603" y="224.5" text-anchor="middle" fill="#bae6fd" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600">Local 3D &amp; Mastering</text>
+
+    <!-- C -> E (Cloud GPU Offload) -->
+    <path d="M 832 214 L 832 252" fill="none" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrowAmber)" />
+    <rect x="844" y="209" width="116" height="24" rx="12" fill="#21160d" stroke="#f59e0b" stroke-opacity="0.5" />
+    <text x="902" y="224.5" text-anchor="middle" fill="#fde68a" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600">GPU Offload</text>
+
+    <!-- D -> F and E -> F -->
+    <line x1="410" y1="362" x2="410" y2="398" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrowEmerald)" />
+    <line x1="790" y1="362" x2="790" y2="398" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrowEmerald)" />
+
+    <!-- F -> A Return Preview Loop -->
+    <path d="M 240 446 L 128 446 Q 116 446 116 434 L 116 194" fill="none" stroke="url(#returnGrad)" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#arrowCyan)" />
+    <g transform="translate(42, 276)">
+      <rect x="0" y="0" width="150" height="68" rx="12" fill="#0a1628" fill-opacity="0.96" stroke="#22d3ee" stroke-opacity="0.6" stroke-width="1.3" />
+      <text x="75" y="22" text-anchor="middle" fill="#67e8f9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">preview_media</text>
+      <text x="75" y="40" text-anchor="middle" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="500">In-Chat Previews &amp;</text>
+      <text x="75" y="55" text-anchor="middle" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11">1-Tap HTML5 Player</text>
+    </g>
+
+    <!-- ================= ROW 1 CARDS ================= -->
+    <!-- Card A: Gemini App -->
+    <g transform="translate(40, 66)">
+      <rect x="0" y="0" width="256" height="122" rx="14" fill="#0f1b3d" fill-opacity="0.94" stroke="#38bdf8" stroke-width="1.8" />
+      <!-- Cloud/Sparkle Icon -->
+      <rect x="16" y="16" width="32" height="32" rx="8" fill="#172a5c" stroke="#38bdf8" stroke-opacity="0.5" />
+      <path d="M 32 22 L 34.4 29.6 L 42 32 L 34.4 34.4 L 32 42 L 29.6 34.4 L 22 32 L 29.6 29.6 Z" fill="#38bdf8" />
+      <text x="58" y="28" fill="#7dd3fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">CLOUD BRAIN</text>
+      <text x="58" y="47" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="18.5" font-weight="800">Gemini App</text>
+      <text x="16" y="79" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600">Creative Director &amp; Planner</text>
+      <text x="16" y="100" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.8">Scripts, directs &amp; reviews renders</text>
+    </g>
+
+    <!-- Card B: Pocket Studio MCP -->
+    <g transform="translate(372, 66)">
+      <rect x="0" y="0" width="256" height="122" rx="14" fill="#19163c" fill-opacity="0.94" stroke="#a78bfa" stroke-width="1.8" />
+      <!-- Shield/Lock Icon -->
+      <rect x="16" y="16" width="32" height="32" rx="8" fill="#272059" stroke="#a78bfa" stroke-opacity="0.55" />
+      <rect x="25" y="30" width="14" height="11" rx="2.5" fill="none" stroke="#c4b5fd" stroke-width="1.8" />
+      <path d="M 28 30 L 28 27 A 4 4 0 0 1 36 27 L 36 30" fill="none" stroke="#c4b5fd" stroke-width="1.8" />
+      <text x="58" y="28" fill="#c4b5fd" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">SECURE BRIDGE</text>
+      <text x="58" y="47" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="18.5" font-weight="800">Pocket Studio MCP</text>
+      <text x="16" y="79" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600">Node.js + Cloudflare Tunnel</text>
+      <text x="16" y="100" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.8">Streamable HTTP v2.1 • 18 Tools</text>
+    </g>
+
+    <!-- Card C: Android Termux + agy -->
+    <g transform="translate(704, 66)">
+      <rect x="0" y="0" width="256" height="122" rx="14" fill="#0d2433" fill-opacity="0.94" stroke="#22d3ee" stroke-width="1.8" />
+      <!-- Smartphone Icon -->
+      <rect x="16" y="16" width="32" height="32" rx="8" fill="#12364a" stroke="#22d3ee" stroke-opacity="0.55" />
+      <rect x="25.5" y="22" width="13" height="20" rx="2.5" fill="none" stroke="#67e8f9" stroke-width="1.8" />
+      <line x1="30" y1="38.5" x2="34" y2="38.5" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round" />
+      <text x="58" y="28" fill="#67e8f9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">LOCAL ENGINE</text>
+      <text x="58" y="47" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="18.5" font-weight="800">Termux + agy</text>
+      <text x="16" y="79" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600">Android Linux &amp; AI Engineer</text>
+      <text x="16" y="100" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.8">Turnip/Vulkan GPU &amp; tmux jobs</text>
+    </g>
+
+    <!-- ================= ROW 2 CARDS ================= -->
+    <!-- Card D: Local Pipeline -->
+    <g transform="translate(240, 258)">
+      <rect x="0" y="0" width="340" height="104" rx="14" fill="#132036" fill-opacity="0.95" stroke="#67e8f9" stroke-width="1.6" />
+      <text x="18" y="26" fill="#7dd3fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">ON-DEVICE RENDERING &amp; AUDIO</text>
+      <text x="18" y="50" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="17.5" font-weight="800">Three.js • HyperFrames • FFmpeg</text>
+      <text x="18" y="73" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">Code-driven 3D, Remotion &amp; Earshot SFX</text>
+      <text x="18" y="91" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.5">Broadcast mastering at -14.0 LUFS + subtitles</text>
+    </g>
+
+    <!-- Card E: Cloud GPUs -->
+    <g transform="translate(620, 258)">
+      <rect x="0" y="0" width="340" height="104" rx="14" fill="#24170c" fill-opacity="0.95" stroke="#f59e0b" stroke-width="1.6" />
+      <text x="18" y="26" fill="#fbbf24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">OPTIONAL CLOUD GPU OFFLOAD</text>
+      <text x="18" y="50" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="17.5" font-weight="800">Google Colab / Kaggle T4</text>
+      <text x="18" y="73" fill="#fde68a" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">Heavy Blender Cycles &amp; AI SFX (Soundbox)</text>
+      <text x="18" y="91" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.5">Great for both Snapdragon &amp; non-Snapdragon</text>
+    </g>
+
+    <!-- ================= ROW 3 CARD ================= -->
+    <!-- Card F: Final Mastered Film -->
+    <g transform="translate(240, 404)">
+      <rect x="0" y="0" width="720" height="84" rx="14" fill="#0f2920" fill-opacity="0.95" stroke="#34d399" stroke-width="1.8" />
+      <!-- Play Icon -->
+      <rect x="18" y="22" width="40" height="40" rx="10" fill="#153d2e" stroke="#34d399" stroke-opacity="0.6" />
+      <polygon points="34,33 34,51 48,42" fill="#34d399" />
+      <text x="72" y="34" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">FINAL MASTERED OUTPUT</text>
+      <text x="72" y="55" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="18.5" font-weight="800">Publish-Ready Cinematic Film</text>
+      <text x="72" y="73" fill="#a7f3d0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12">Inspected in chat via preview_media (downscaled stills, 3×3 contact sheets &amp; streaming player)</text>
+    </g>
+  </g>
+
+  <!-- Outer accent border -->
+  <rect x="4" y="4" width="992" height="512" rx="20" ry="20" fill="none" stroke="url(#frameGrad)" stroke-opacity="0.4" stroke-width="1.5" />
+</svg>

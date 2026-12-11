@@ -86,22 +86,9 @@ This isn't a theoretical concept — here is a complete, broadcast-mastered cosm
 
 Pocket Studio splits filmmaking into two halves: a **Cloud Brain** (Gemini) that thinks, plans, and reviews, and a **Local Engine** (your Android phone in Termux) that builds, renders, and masters.
 
-```mermaid
-flowchart LR
-    A["☁️ Gemini App<br/>(Cloud Brain & Creative Director)"] <-->|"HTTPS Streamable MCP v2.1<br/>18 Tools + In-Chat Media Previews"| B["🔐 Pocket Studio MCP<br/>(Node.js + Cloudflare Tunnel)"]
-    B <-->|"Guarded Files, Shell,<br/>tmux & preview_media"| C["📱 Android Termux + agy<br/>(Local Engine & Turnip GPU)"]
-    C -->|"Local 3D / Audio / Mastering"| D["🎬 Three.js • HyperFrames<br/>Earshot • FFmpeg (-14 LUFS)"]
-    C -->|"Heavy Cycles & AI SFX Offload"| E["⚡ Cloud GPUs<br/>(Google Colab / Kaggle T4)"]
-    D --> F["🚀 Final Mastered Film<br/>(Verified via preview_media)"]
-    E --> F
-
-    style A fill:#172554,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
-    style B fill:#1e1b4b,stroke:#a78bfa,stroke-width:2px,color:#f8fafc
-    style C fill:#0f2933,stroke:#22d3ee,stroke-width:2px,color:#f8fafc
-    style D fill:#1e293b,stroke:#67e8f9,stroke-width:1.5px,color:#f8fafc
-    style E fill:#2d1b0e,stroke:#f59e0b,stroke-width:1.5px,color:#fef3c7
-    style F fill:#142e23,stroke:#34d399,stroke-width:2px,color:#ecfdf5
-```
+<div align="center">
+  <img src="assets/architecture.svg" alt="Pocket Studio Architecture — Gemini App (Cloud Brain) connected via Pocket Studio MCP to Android Termux + agy, local 3D/audio pipeline, Cloud GPUs, and Final Mastered Film with preview_media feedback" width="100%" />
+</div>
 
 > [!NOTE]
 > **Why this architecture feels like magic on mobile:** You never have to leave Gemini chat to check if a render, subtitle alignment, or audio waveform looks right. With **`preview_media`**, your phone sends back a compact inline preview plus an expiring 1-tap HTTPS HTML5 player link with smooth video scrubbing.
@@ -155,7 +142,7 @@ Pocket Studio is designed to run on a wide range of Android smartphones — **yo
 | `studio-os/` | The self-healing Studio OS brain: `AGENTS.md` (5-Gate protocol & 6-folder project contract), `experience.md` (real Termux/Turnip/FFmpeg lessons learned), `ESCALATION.template.md`, and `SOUNDBOX_PLAYBOOK.md`. |
 | `vfx-kit/` | Lightweight ESM VFX/shader kit build configuration (`package.json`, `build-kit.mjs`). |
 | `config/` | Sanitized configuration templates (`mcp_config.example.json`, `agy-settings.example.json`). |
-| `assets/` | Visual branding assets (`banner.svg`). |
+| `assets/` | Visual branding & diagram assets (`banner.svg`, `architecture.svg`). |
 
 ---
 
