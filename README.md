@@ -271,9 +271,69 @@ Everything works out of the box with sensible Android Termux defaults — set th
 | `STUDIO_REMOTE` | `spacestudio:` / `gdrive:SpaceStudio` | Default `rclone` remote used by `studio-bridge` and `studio-new-project`. |
 | `COLAB_SESSION` | `pocket-studio` | Session name used by `bin/Colab`. |
 | `PUBLIC_URL` | *(auto-detected)* | Fixed public HTTPS origin when running behind a Cloudflare Named Tunnel or custom domain. |
+| `TUNNEL_NAME` | *(unset — Quick Tunnel)* | Cloudflare Named Tunnel name; when set, `start-bridge.sh` launches `cloudflared tunnel run` instead of a Quick Tunnel. |
+| `TUNNEL_CONFIG` | `~/.cloudflared/config.yml` | Path to your Cloudflare Named Tunnel config file. |
 | `ALLOWED_HOSTS` | *(localhost &amp; Quick Tunnel)* | Comma-separated extra hostnames (supports `*.example.com`) for custom tunnel domains. |
 | `DISABLE_SHELL` | *(unset / enabled)* | Set `DISABLE_SHELL=1` to run the bridge in file &amp; media-preview mode without shell execution. |
 | `SOUNDBOX_TOKEN` | *(read from local env file)* | Optional env-var token input for `bin/soundbox-live`. |
+
+</details>
+
+<details>
+<summary><b>🌐 Permanent Domain Setup (Optional — Cloudflare Named Tunnel)</b></summary>
+
+<br />
+
+By default, `start-bridge.sh` uses a zero-config **Cloudflare Quick Tunnel** (`trycloudflare.com`), which generates a new URL whenever `mcp-tunnel` restarts. If you have your own domain on Cloudflare and want a **permanent URL** that survives restarts without re-pasting into Gemini:
+
+1. **Authenticate and create a Named Tunnel in Termux:**
+   ```bash
+   cloudflared tunnel login
+   cloudflared tunnel create pocket-studio
+   cloudflared tunnel route dns pocket-studio mcp.yourdomain.com
+   ```
+2. **Create `~/.cloudflared/config.yml`:**
+   ```yaml
+   tunnel: <YOUR_TUNNEL_UUID>
+   credentials-file: /data/data/com.termux/files/home/.cloudflared/<YOUR_TUNNEL_UUID>.json
+
+   ingress:
+     - hostname: mcp.yourdomain.com
+       service: http://127.0.0.1:8765
+     - service: http_status:404
+   ```
+3. **Save your local overrides in `~/.config/pocket-studio/bridge.env` (`chmod 600`):**
+   ```bash
+   mkdir -p ~/.config/pocket-studio
+   cat <<'EOF' > ~/.config/pocket-studio/bridge.env
+   PUBLIC_URL="https://mcp.yourdomain.com"
+   TUNNEL_NAME="pocket-studio"
+   TUNNEL_CONFIG="$HOME/.cloudflared/config.yml"
+   EOF
+   chmod 600 ~/.config/pocket-studio/bridge.env
+   ```
+   `start-bridge.sh` automatically sources `bridge.env` on every `start`, `restart`, `reload-server`, `status`, and `url` call—keeping your personal domain out of the Git repo.
+4. **Recommended Cloudflare Security Settings (Free Plan):**
+   - Keep **Bot Fight Mode OFF** *(it can challenge automated Gemini MCP requests)*.
+   - Add one **Rate Limiting rule** under **Security → Security rules → Create rule → Rate limiting rule**:
+     - **Field:** `URI Path` | **Operator:** `starts with` | **Value:** `/`
+     - **Characteristics:** `IP` | **Rate:** `60` requests per `10 seconds` | **Action:** `Block` for `10 seconds`.
+
+</details>
+
+<details>
+<summary><b>🩺 Troubleshooting Pocket Studio MCP</b></summary>
+
+<br />
+
+| Symptom / Error | Likely Cause | Fix |
+| :--- | :--- | :--- |
+| **Updated connector URL in Gemini Settings, still hits old URL (`URL_ERROR`)** | Gemini caches the connector URL for the lifetime of an existing chat thread. | Save the new URL in Gemini Settings, then start a **brand-new chat** before testing `check_studio_env`. |
+| **`CONNECTION_CLOSED` or unreachable server** | Android suspended Termux, or `mcp-server` / `mcp-tunnel` stopped. | Run `~/space-studio/mcp-bridge/start-bridge.sh status` (or `start`). Set Android Battery usage for **Termux** to **Unrestricted** and keep `termux-api` installed for wake-lock. |
+| **`curl: (35) SSL/TLS alert handshake failure`** *(custom domain)* | Cloudflare **Universal SSL** stalled in *Pending Validation* while DNS was propagating. | In Cloudflare → **SSL/TLS → Edge Certificates**, tap **Disable Universal SSL**, wait 15 seconds, tap **Enable Universal SSL**, and wait 1–3 minutes for **Active**. |
+| **`curl: (6) Could not resolve host` or `REFUSED`** *(custom domain)* | Nameserver delegation is still propagating or cached on public resolvers. | Verify NS propagation at `dnschecker.org`, then flush `NS`, `A`, and `AAAA` at `https://dns.google/cache` and re-test `/health`. |
+| **`401 Unauthorized` or `403 Forbidden`** | Wrong token in connector URL, missing `PUBLIC_URL` / `ALLOWED_HOSTS`, or Cloudflare **Bot Fight Mode** blocking Gemini. | Run `start-bridge.sh url --copy` to verify the URL, confirm `PUBLIC_URL` is set in `bridge.env`, and make sure Cloudflare **Bot Fight Mode** is **OFF**. |
+| **`Access inside mcp-bridge directory is blocked`** | Intentional self-protection guardrail in `server.mjs` preventing remote edits to `.token` or bridge code. | Edit files inside `~/space-studio/mcp-bridge/` directly in Termux rather than through MCP tools. |
 
 </details>
 
