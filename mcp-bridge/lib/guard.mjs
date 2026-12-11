@@ -188,21 +188,34 @@ export function shQuote(s) {
   return "'" + String(s).replace(/'/g, "'\\''") + "'";
 }
 
+function formatExecResult(err, stdout, stderr) {
+  return {
+    ok: !err,
+    code: err ? (typeof err.code === "number" ? err.code : 1) : 0,
+    timed_out: Boolean(err?.killed),
+    stdout: clip(stdout),
+    stderr: clip(stderr || (err && !stderr ? err.message : ""))
+  };
+}
+
 export function execAsync(file, args = [], opts = {}) {
   return new Promise((resolve) => {
     execFile(
       file,
       args,
       { timeout: opts.timeout ?? 30000, maxBuffer: 4 * 1024 * 1024, cwd: opts.cwd, env: process.env },
-      (err, stdout, stderr) => {
-        resolve({
-          ok: !err,
-          code: err ? (typeof err.code === "number" ? err.code : 1) : 0,
-          timed_out: Boolean(err?.killed),
-          stdout: clip(stdout),
-          stderr: clip(stderr || (err && !stderr ? err.message : ""))
-        });
-      }
+      (err, stdout, stderr) => resolve(formatExecResult(err, stdout, stderr))
+    );
+  });
+}
+
+export function runBash(command, opts = {}) {
+  return new Promise((resolve) => {
+    execFile(
+      "bash",
+      ["-lc", command],
+      { timeout: opts.timeout ?? 30000, maxBuffer: 4 * 1024 * 1024, cwd: opts.cwd, env: process.env },
+      (err, stdout, stderr) => resolve(formatExecResult(err, stdout, stderr))
     );
   });
 }

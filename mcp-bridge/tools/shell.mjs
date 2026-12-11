@@ -3,7 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {
   BRIDGE_DIR, LOGS_DIR, safePath, assertShellEnabled, assertSafeCmd,
-  assertNotProtectedSession, audit, execAsync, textResult
+  assertNotProtectedSession, audit, execAsync, runBash, textResult
 } from "../lib/guard.mjs";
 
 const JOB_ID_RE = /^studio_[a-z0-9_]+$/;
@@ -41,7 +41,7 @@ export const shellTools = [
       const cwd = safePath(workdir);
       const ms = Math.max(1, Math.min(120, Number(timeout_sec) || 30)) * 1000;
       audit("run_cmd", { cwd, command });
-      const res = await execAsync("bash", ["-lc", command], { cwd, timeout: ms });
+      const res = await runBash(command, { cwd, timeout: ms });
       return textResult(res, !res.ok);
     }
   },
