@@ -48,15 +48,45 @@ function pathOrLinkExists(p) {
   }
 }
 
-const BLOCKED_CMD = [
-  /\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s+)*(\/|~|\$HOME|\/sdcard|\/storage\/emulated\/0)(\s|$)/,
-  /\brm\b.*\.token\b/,
-  /\b(mkfs|dd\s+if=|reboot|shutdown|poweroff)\b/,
-  /:\(\)\s*\{.*:\|:&\s*\}\s*;:/,
-  /\btmux\s+kill-server\b/,
-  /\btmux\s+(kill-session|kill-pane|kill-window)\b.*(?:-t\s*=?(?:mcp-server|mcp-tunnel|mcp-s|mcp-t|%0)\b|\b(?:mcp-server|mcp-tunnel)\b)/,
-  /\b(pkill|killall)\b.*\b(node|cloudflared|tmux|server\.mjs|mcp-server|mcp-tunnel)\b/,
-  /\bkill\b.*(mcp-server|mcp-tunnel|server\.mjs|cloudflared)/
+const DANGEROUS_RM_ROOTS = new Set(["/", "~", "$HOME", "/sdcard", "/storage/emulated/0"]);
+
+function hasDangerousRm(cmd) {
+  for (const segment of cmd.split(/[;&|\n]+/)) {
+    const tokens = segment.trim().split(/\s+/).filter(Boolean);
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i] !== "rm") continue;
+      for (let j = i + 1; j < tokens.length; j++) {
+        const tok = tokens[j];
+        if (tok === "--" || tok.startsWith("-")) continue;
+        if (DANGEROUS_RM_ROOTS.has(tok)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+const BLOCKED_CHECKS = [
+  { name: "dangerous rm on root directory", test: (s) => hasDangerousRm(s) },
+  { name: "rm targeting .token", test: (s) => /\brm\b/.test(s) && /(?:^|[\s/])\.token\b/.test(s) },
+  { name: "destructive system command", test: (s) => /\b(?:mkfs|dd\s+if=|reboot|shutdown|poweroff)\b/.test(s) },
+  { name: "fork bomb pattern", test: (s) => s.includes(":()") && s.includes(":|:") },
+  { name: "tmux kill-server", test: (s) => /\btmux\s+kill-server\b/.test(s) },
+  {
+    name: "tmux kill targeting protected session",
+    test: (s) =>
+      /\btmux\s+(?:kill-session|kill-pane|kill-window)\b/.test(s) &&
+      /(?:-t\s*=?(?:mcp-server|mcp-tunnel|mcp-s|mcp-t|%0)\b|\b(?:mcp-server|mcp-tunnel)\b)/.test(s)
+  },
+  {
+    name: "pkill/killall targeting bridge process",
+    test: (s) =>
+      /\b(?:pkill|killall)\b/.test(s) &&
+      /\b(?:node|cloudflared|tmux|server\.mjs|mcp-server|mcp-tunnel)\b/.test(s)
+  },
+  {
+    name: "kill targeting bridge process",
+    test: (s) => /\bkill\b/.test(s) && /(?:mcp-server|mcp-tunnel|server\.mjs|cloudflared)/.test(s)
+  }
 ];
 
 export function safePath(input = "~") {
@@ -103,9 +133,9 @@ export function assertShellEnabled() {
 export function assertSafeCmd(cmd) {
   const raw = String(cmd || "");
   const normalized = raw.replace(/\\(["'\\])/g, "$1").replace(/['"]/g, "");
-  for (const re of BLOCKED_CMD) {
-    if (re.test(raw) || re.test(normalized)) {
-      throw new Error(`Blocked by safety guard: ${re}`);
+  for (const check of BLOCKED_CHECKS) {
+    if (check.test(raw) || check.test(normalized)) {
+      throw new Error(`Blocked by safety guard: ${check.name}`);
     }
   }
 }

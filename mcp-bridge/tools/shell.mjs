@@ -3,11 +3,12 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {
   BRIDGE_DIR, LOGS_DIR, safePath, assertShellEnabled, assertSafeCmd,
-  assertNotProtectedSession, audit, shQuote, execAsync, textResult
+  assertNotProtectedSession, audit, execAsync, textResult
 } from "../lib/guard.mjs";
 
 const JOB_ID_RE = /^studio_[a-z0-9_]+$/;
 const RUNNERS_FILE = path.join(BRIDGE_DIR, "runners.json");
+const DISPATCH_SCRIPT = 'log="$1"; exitf="$2"; shift 2; "$@" >"$log" 2>&1; printf "%s\\n" "$?" >"$exitf"';
 const CHECK_BINS = [
   "agy", "colab", "hyperframes", "ffmpeg", "ffprobe",
   "tmux", "node", "python3", "git", "blender", "kaggle", "termux-battery-status"
@@ -84,9 +85,11 @@ export const shellTools = [
       const jobId = `studio_${Date.now().toString(36)}_${crypto.randomBytes(2).toString("hex")}`;
       const logFile = path.join(LOGS_DIR, `${jobId}.log`);
       const exitFile = path.join(LOGS_DIR, `${jobId}.exit`);
-      const cmdLine = [bin, ...safeArgs].map(shQuote).join(" ");
-      const wrapped = `${cmdLine} > ${shQuote(logFile)} 2>&1; echo $? > ${shQuote(exitFile)}`;
-      const res = await execAsync("tmux", ["new-session", "-d", "-s", jobId, "-c", cwd, "bash", "-lc", wrapped], { timeout: 10000 });
+      const res = await execAsync(
+        "tmux",
+        ["new-session", "-d", "-s", jobId, "-c", cwd, "bash", "-lc", DISPATCH_SCRIPT, "_", logFile, exitFile, bin, ...safeArgs],
+        { timeout: 10000 }
+      );
       if (!res.ok) return textResult({ error: res.stderr || "Failed to start tmux job" }, true);
       audit("dispatch_task", { jobId, runner, args: safeArgs, cwd });
       return textResult({ job_id: jobId, runner, workdir: cwd, log_file: logFile });
