@@ -1,0 +1,121 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+DAEMON="$HOME/bin/studio-hud-daemon.mjs"
+CACHE_DIR="$HOME/.cache/studio-hud"
+DEMO_FILE="$CACHE_DIR/demo.json"
+STUDIO_ROOT="${STUDIO_ROOT:-/sdcard/SpaceStudio}"
+JSON_OUT="$STUDIO_ROOT/.hud_status.json"
+SESSION="studio-hud"
+
+mkdir -p "$CACHE_DIR"
+
+cmd="${1:-status}"
+
+case "$cmd" in
+  start)
+    if tmux has-session -t "$SESSION" 2>/dev/null; then
+      echo "studio-hud daemon already running (tmux session: $SESSION)"
+    else
+      tmux new-session -d -s "$SESSION" "node '$DAEMON'"
+      sleep 1
+      echo "studio-hud daemon started (tmux session: $SESSION)"
+    fi
+    ;;
+
+  stop)
+    if tmux has-session -t "$SESSION" 2>/dev/null; then
+      tmux kill-session -t "$SESSION" || true
+      echo "studio-hud daemon stopped"
+    else
+      echo "studio-hud daemon is not running"
+    fi
+    termux-notification-remove studio_hud 2>/dev/null || true
+    ;;
+
+  restart)
+    "$0" stop
+    sleep 0.5
+    "$0" start
+    ;;
+
+  status)
+    if tmux has-session -t "$SESSION" 2>/dev/null; then
+      echo "DAEMON: RUNNING (tmux:$SESSION)"
+    else
+      echo "DAEMON: STOPPED"
+    fi
+    if [ -f "$JSON_OUT" ]; then
+      cat "$JSON_OUT"
+    else
+      echo "No status file yet at $JSON_OUT"
+    fi
+    ;;
+
+  stop-current)
+    JOB=$(tmux list-sessions -F '#{session_name}' 2>/dev/null | grep '^studio_' | head -n 1 || true)
+    if [ -n "$JOB" ]; then
+      tmux kill-session -t "$JOB" || true
+      termux-toast -s "Stopped $JOB" 2>/dev/null || true
+      echo "Stopped active job: $JOB"
+    else
+      rm -f "$DEMO_FILE" 2>/dev/null || true
+      termux-toast -s "No active studio job" 2>/dev/null || true
+      echo "No active studio_* job running"
+    fi
+    ;;
+
+  demo)
+    "$0" start >/dev/null
+    START_MS=$(node -e 'console.log(Date.now())')
+    for pct in 12 34 58 81 100; do
+      EXP_MS=$(node -e 'console.log(Date.now() + 3500)')
+      cat > "${DEMO_FILE}.tmp" << EOF
+{
+  "job_id": "demo_live_hud",
+  "task_num": 1,
+  "label": "HUD Live Test",
+  "percent": ${pct},
+  "detail": "${pct}/100",
+  "started_ms": ${START_MS},
+  "expires_at": ${EXP_MS}
+}
+EOF
+      mv -f "${DEMO_FILE}.tmp" "$DEMO_FILE"
+      sleep 2
+    done
+    rm -f "$DEMO_FILE"
+    sleep 3
+    echo "Demo complete — check your notification shade & completion alert!"
+    ;;
+
+  watch)
+    trap 'tput cnorm 2>/dev/null || true; exit 0' INT TERM
+    tput civis 2>/dev/null || true
+    while true; do
+      clear
+      if [ -f "$JSON_OUT" ]; then
+        node -e '
+          const fs = require("fs");
+          try {
+            const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            if (j.active) {
+              const p = j.determinate ? `${j.percent}%` : j.elapsed_str;
+              console.log(`#${j.task_num} ${j.label} | ${j.bar} ${p} | ${j.temp_c}°C | ${j.ram_avail_gb}G`);
+            } else {
+              console.log(`IDLE | ${j.temp_c}°C | ${j.ram_avail_gb}G free`);
+            }
+          } catch { console.log("Waiting for studio-hud..."); }
+        ' "$JSON_OUT"
+      else
+        echo "Waiting for studio-hud..."
+      fi
+      sleep 2
+    done
+    ;;
+
+  *)
+    echo "Usage: studio-hud {start|stop|restart|status|stop-current|demo|watch}"
+    exit 1
+    ;;
+esac

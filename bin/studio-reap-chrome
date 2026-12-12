@@ -1,0 +1,50 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+FORCE=0
+if [ "${1:-}" = "--force" ] || [ "${1:-}" = "-f" ]; then
+  FORCE=1
+fi
+
+# Safety guard: skip while an active studio_* tmux job or hyperframes render is running
+if [ "$FORCE" -eq 0 ]; then
+  if tmux list-sessions -F '#{session_name}' 2>/dev/null | grep -q '^studio_'; then
+    echo "SKIP: active studio_* tmux job detected (pass --force to override)"
+    exit 0
+  fi
+  if ps -eo args | grep -E '[h]yperframes (render|snapshot)' >/dev/null 2>&1; then
+    echo "SKIP: active hyperframes process detected (pass --force to override)"
+    exit 0
+  fi
+fi
+
+mem_avail_mb() {
+  awk '/^MemAvailable:/ {printf "%.0f", $2/1024}' /proc/meminfo 2>/dev/null || echo "0"
+}
+
+BEFORE_MB=$(mem_avail_mb)
+
+PIDS=$(ps -eo pid,args | awk '/\/usr\/lib\/chromium\/(chrome|chrome_crashpad_handler)/ && !/awk/ {print $1}')
+KILLED=0
+if [ -n "$PIDS" ]; then
+  KILLED=$(echo "$PIDS" | wc -w | tr -d ' ')
+  kill $PIDS 2>/dev/null || true
+  sleep 1
+  REMAIN=$(ps -eo pid,args | awk '/\/usr\/lib\/chromium\/(chrome|chrome_crashpad_handler)/ && !/awk/ {print $1}')
+  if [ -n "$REMAIN" ]; then
+    kill -9 $REMAIN 2>/dev/null || true
+    sleep 0.5
+  fi
+fi
+
+TMP_BASE="${TMPDIR:-${PREFIX:-/data/data/com.termux/files/usr}/tmp}"
+PROFILES=$(find "$TMP_BASE" -maxdepth 1 -name "puppeteer_dev_chrome_profile-*" 2>/dev/null | wc -l | tr -d ' ')
+if [ "$PROFILES" -gt 0 ]; then
+  rm -rf "$TMP_BASE"/puppeteer_dev_chrome_profile-* 2>/dev/null || true
+fi
+
+AFTER_MB=$(mem_avail_mb)
+GAIN_MB=$((AFTER_MB - BEFORE_MB))
+if [ "$GAIN_MB" -lt 0 ]; then GAIN_MB=0; fi
+
+echo "REAPED pids=$KILLED profiles=$PROFILES freed_mb=$GAIN_MB avail_mb=$AFTER_MB"

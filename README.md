@@ -138,7 +138,7 @@ Pocket Studio is designed to run on a wide range of Android smartphones — **yo
 | Folder / File | What's Inside |
 | :--- | :--- |
 | `mcp-bridge/` | Node.js Streamable HTTP MCP server (**v2.1.0**, **18 tools** including `preview_media`), `runners.example.json`, and the `start-bridge.sh` launcher. |
-| `bin/` | Portable Termux/Linux GPU & pipeline wrappers: `chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`. |
+| `bin/` | Portable Termux/Linux GPU, monitoring & pipeline wrappers: `chromium-turnip`, `blender-gpu`, `remotion-mp4`, `lemo-node`, `studio-hud` + `studio-hud-daemon.mjs`, `studio-reap-chrome`, `studio-new-project`, `studio-clean`, `studio-bridge`, `soundbox-live`, `Colab`. |
 | `studio-os/` | The self-healing Studio OS brain: `AGENTS.md` (5-Gate protocol & 6-folder project contract), `experience.md` (real Termux/Turnip/FFmpeg lessons learned), `ESCALATION.template.md`, and `SOUNDBOX_PLAYBOOK.md`. |
 | `vfx-kit/` | Lightweight ESM VFX/shader kit build configuration (`package.json`, `build-kit.mjs`). |
 | `config/` | Sanitized configuration templates (`mcp_config.example.json`, `agy-settings.example.json`). |
@@ -175,7 +175,8 @@ You can get Pocket Studio running on Android in **three simple phases**:
    cp bin/* ~/bin/
    chmod +x ~/bin/Colab ~/bin/blender-gpu ~/bin/chromium-turnip ~/bin/lemo-node \
             ~/bin/remotion-mp4 ~/bin/soundbox-live ~/bin/studio-bridge \
-            ~/bin/studio-clean ~/bin/studio-new-project
+            ~/bin/studio-clean ~/bin/studio-hud ~/bin/studio-hud-daemon.mjs \
+            ~/bin/studio-new-project ~/bin/studio-reap-chrome
    ```
 4. **Install Studio OS protocols:**
    ```bash
@@ -364,6 +365,17 @@ Ask Gemini: *"Preview `/sdcard/SpaceStudio/Projects/.../06_Render/master.mp4`"*
 - **Expiring Links:** Preview links expire automatically (`ttl_minutes`: default `30`, max `120`) and never include your bridge token or local filesystem paths.
 
 </details>
+
+---
+
+## 📊 Live Task HUD & Auto Chrome Cleanup (`studio-hud`)
+
+Track active Termux background renders in real time without polling chat, and automatically reclaim RAM from orphaned headless Chromium processes when a job finishes:
+
+- **Start the live watcher:** `studio-hud start` (runs in detached `tmux:studio-hud`; test anytime with `studio-hud demo`).
+- **Pinned Android Notification (`termux-api`):** Automatically detects any `studio_*` tmux job, parses live `%` progress (`HyperFrames` `@hf-progress` / frame counts, `Blender` Cycles samples, `FFmpeg` encode speed, or custom `PROGRESS: <n>%` markers), displays daily **Task #**, **progress bar**, **battery temperature (`°C`)**, and **available RAM**, plus one-tap **Stop Task** and **Reap Chrome** buttons.
+- **Floating Pill Telemetry (Option B):** Atomically writes live status to `${STUDIO_ROOT:-/sdcard/SpaceStudio}/.hud_status.json` and a 1-line compact pill to `.hud_pill.txt` (e.g. `#1 ▓▓▓░░░ 55% 37.5°C`) for **MacroDroid / Tasker** floating overlays or **Termux:Float** (`studio-hud watch`).
+- **Auto Zombie Cleanup (`studio-reap-chrome`):** Safely terminates idle headless Chromium processes and deletes stale `puppeteer_dev_chrome_profile-*` folders after a job exits (never interrupts an active `studio_*` or `hyperframes` render).
 
 ---
 
