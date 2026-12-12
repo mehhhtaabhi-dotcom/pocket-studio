@@ -2,6 +2,8 @@
 
 > High-leverage operational field guide extracted from *Designing Sound* (Farnell), *Producing Great Sound for Film and Video* (Rose), *Complete Guide to Film Scoring* (Berklee/Davis), *On the Track* (Karlin/Wright), and SpaceStudio production standards, tailored for **Soundbox (Mirli)** + **Earshot** + **FFmpeg**.
 
+> **HARD GATE 4 PREREQUISITE (`ERR-015`):** Sound design, SFX, and music **ALWAYS** come in **Gate 4 — strictly AFTER Gate 2 visual stills analysis AND Gate 3 1st cut draft video + locked VO attached (`*_draft_v1_vo.mp4`) review**. Never spot, synthesize, or generate SFX/music before inspecting real rendered stills and the VO-attached 1st cut draft video.
+
 ---
 
 ## Directing Foundations & Psychoacoustic Physics

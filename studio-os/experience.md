@@ -16,6 +16,7 @@
 4. **Use MCPs Only Where Needed:**
    - `threejsresources` (HTTP): Good for checking Three.js r186+ API signatures.
    - `threejs-devtools-mcp` (Local CDP): Useful for live uniform tuning if `CHROME_PATH` points to `chromium-turnip`, but skip it for heavy GLSL architecture rewrites—edit shaders directly and verify with HyperFrames snapshots.
+5. **Hard Gate 4 Audio Prerequisite (`ERR-015`):** Sound design, SFX, and music **ALWAYS** come in **Gate 4 — strictly AFTER Gate 2 visual stills analysis AND Gate 3 1st cut draft video + locked VO attached (`*_draft_v1_vo.mp4`) review**. Never generate or spot SFX/music before seeing real rendered motion, pacing, and cuts against the locked VO.
 
 ---
 

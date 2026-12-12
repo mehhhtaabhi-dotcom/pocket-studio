@@ -23,10 +23,10 @@ if [[ ! -f "$STATUS_FILE" ]]; then
 - **Gemini Notebook:** \`TBD\`
 
 ## Production Gate Checklist
-- [ ] **Gate 1 — Research & Pre-Production:** Grounded facts, verified script, hook, CTA, beat sheet saved in \`02_Scripts_Docs/\`
-- [ ] **Gate 2 — Visual Look-Dev & Stills:** Isolation passes built, \`hyperframes lint\` (0 errors), snapshot stills approved
-- [ ] **Gate 3 — Picture Lock & Overlays:** Silent picture lock & annotated/subtitled cut saved in \`06_Render/\`
-- [ ] **Gate 4 — Sound Design, Score & Mastering:** 48 kHz VO + SFX/score, vocal-pocket EQ, \`-14.0 LUFS\` final master in \`06_Render/\`
+- [ ] **Gate 1 — Research, Script & VO Lock:** Grounded NotebookLM facts, verified script, hook, CTA, beat sheet in \`02_Scripts_Docs/\`, and locked 48 kHz VO (\`03_Music_SFX/VO/*_vo_clean.wav\`) + exact scene timecode map
+- [ ] **Gate 2 — Visual Look-Dev & Stills Analysis:** Isolation passes built, \`hyperframes lint\` (0 errors), snapshot stills rendered & analyzed before full MP4 render
+- [ ] **Gate 3 — 1st Cut Draft Video + VO Attached & Picture Lock:** 1st cut draft video with VO attached (\`*_draft_v1_vo.mp4\`) analyzed for pacing/motion/sync, then silent picture lock & overlays/subtitles finalized in \`06_Render/\`
+- [ ] **Gate 4 — Sound Design, SFX, Music & Mastering (Strictly AFTER Gate 2 Stills + Gate 3 1st Cut Draft Video + VO Attached):** Picture-locked SFX & music score (48 kHz stereo), vocal-pocket EQ, true silences, two-pass linear \`-14.0 LUFS\` final master in \`06_Render/\`
 - [ ] **Gate 5 — Publish, Drive Backup & Chat Close:** Uploaded, \`rclone copy\` to \`$BACKUP_REMOTE\`, local scratch pruned, Studio OS updated
 STATUS_EOF
 fi
