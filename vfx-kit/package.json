@@ -1,19 +1,30 @@
 {
   "name": "vfx-kit",
-  "version": "1.0.0",
-  "description": "Bundled Three.js and post-processing VFX kit for Pocket Studio scenes",
+  "version": "2.0.0",
+  "description": "Bundled Three.js r187, physics, atmospheric scattering, CSG, and Turnip-safe presets for Pocket Studio scenes",
   "main": "build-kit.mjs",
-  "scripts": {
-    "build": "node build-kit.mjs",
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
   "type": "module",
+  "scripts": {
+    "build": "node build-kit.mjs"
+  },
+  "keywords": [
+    "threejs",
+    "webgl2",
+    "webgpu",
+    "rapier",
+    "postprocessing",
+    "termux"
+  ],
   "dependencies": {
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0",
+    "@takram/three-atmosphere": "0.19.1",
     "esbuild": "0.28.2",
     "postprocessing": "6.39.6",
     "three": "0.187.0",
+    "three-bvh-csg": "0.0.19",
     "three-good-godrays": "0.12.2",
-    "three.quarks": "0.18.0"
+    "three-mesh-bvh": "0.10.1",
+    "three.quarks": "0.18.0",
+    "troika-three-text": "0.54.0"
   }
 }

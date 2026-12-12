@@ -13,9 +13,10 @@
    - **Pass 2 (3D Outer Forces & Depth Bridge):** Lock `gl_FragDepth` occlusion, 3D curved ribbons, flare loops, and surface contact reactivity.
    - **Pass 3 (Atmosphere, HDR Bloom & Render):** Add front-wrapping coronal haze, `postprocessing` mipmap bloom, starfield, and bokeh.
 3. **Snapshot Before Rendering MP4:** Always run `hyperframes lint` (0 errors) and inspect `hyperframes snapshot --browser-gpu --at <beat>` stills before committing to a full 192-frame render.
-4. **Use MCPs Only Where Needed:**
-   - `threejsresources` (HTTP): Good for checking Three.js r186+ API signatures.
-   - `threejs-devtools-mcp` (Local CDP): Useful for live uniform tuning if `CHROME_PATH` points to `chromium-turnip`, but skip it for heavy GLSL architecture rewrites—edit shaders directly and verify with HyperFrames snapshots.
+4. **Tool-First Leverage (`vfx-kit` + `threejsresources` MCP):**
+   - **Check `vfx-kit/README.md` FIRST:** Reuse pre-bundled `three` r187, `postprocessing`, `rapier` (deterministic rigid-body physics), `atmosphere` (Bruneton scattering + Yale stars), `bvh`/`csg` (cutaways), `troika-text`, `quarks`, `godrays`, optional `fire-pro`, and `presets/` (`hf-vfx-bridge.mjs`, `turnip-bootstrap.mjs`, `astro-physics.mjs`, `rapier-deterministic.mjs`) instead of rebuilding setup code from scratch.
+   - **`threejsresources` MCP (HTTP):** Use `threejs_search_tools`, `threejs_get_code_snippet`, and `threejs_convert_glsl_to_tsl` before writing complex shaders or simulations so you leverage verified Three.js r187 solutions rather than burning tokens on trial-and-error.
+   - **`threejs-devtools-mcp` (Local CDP):** Keep disabled by default; re-enable only for live uniform tuning and rely on HyperFrames GPU snapshots for shader work.
 5. **Hard Gate 4 Audio Prerequisite (`ERR-015`):** Sound design, SFX, and music **ALWAYS** come in **Gate 4 — strictly AFTER Gate 2 visual stills analysis AND Gate 3 1st cut draft video + locked VO attached (`*_draft_v1_vo.mp4`) review**. Never generate or spot SFX/music before seeing real rendered motion, pacing, and cuts against the locked VO.
 
 ---

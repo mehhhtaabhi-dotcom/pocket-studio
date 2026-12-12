@@ -1,7 +1,11 @@
 # Pocket Studio — Workspace Agent Rules (`~/space-studio/AGENTS.md`)
 
-## 1. Mandatory Pre-Flight Protocol (Run Before Every Task)
+## 1. Mandatory Pre-Flight Protocol & Flexible Leverage (Run Before Every Task)
 1. **Read `~/space-studio/experience.md` FIRST** before writing any Three.js/GLSL shader, HyperFrames composition, Blender script, Soundbox/Earshot audio pass, or FFmpeg command.
+2. **Search → Reuse → Compose (Avoid Re-Inventing Boilerplate):**
+   - **Reuse `vfx-kit/` first:** Read `vfx-kit/README.md` and import verified bundles (`three` r187, `postprocessing`, `quarks`, `godrays`, `lensflare`, `gltf-loader`, `rapier`, `atmosphere`, `bvh`, `csg`, `troika-text`, optional `fire-pro`) and `presets/` (`hf-vfx-bridge.mjs`, `turnip-bootstrap.mjs`, `astro-physics.mjs`, `rapier-deterministic.mjs`) instead of re-coding boilerplate.
+   - **Query `threejsresources` MCP second:** Before writing custom physics, atmosphere, cloud, water, or GLSL shaders from scratch, call `threejs_search_tools` / `threejs_get_code_snippet` (and `threejs_convert_glsl_to_tsl` for WebGPU/TSL) to pull version-verified solutions.
+   - **Be flexible on approach, strict only on safety locks:** Keep only the hardware/data survival rules below fixed; adapt scene architecture, tools, and renderer choice (Three.js vs. Blender Cycles on Cloud GPU) to whatever reaches the target look fastest.
 2. **Core Termux & Turnip Locks:**
    - Never hardcode `/tmp` on Android Termux — always use `${TMPDIR:-$HOME}`.
    - Keep code, `node_modules`, and active render workspaces in Termux home (`~/space-studio/`), never run `npm install` on `/sdcard/`.
