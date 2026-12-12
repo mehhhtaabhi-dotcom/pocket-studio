@@ -1,0 +1,60 @@
+name: CI Syntax & Config Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Node, Shell, Python & JSON
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Node.js modules (mcp-bridge, vfx-kit, bin)
+        run: |
+          set -euo pipefail
+          find mcp-bridge vfx-kit bin -maxdepth 3 -type f \( -name '*.mjs' -o -name '*.cjs' -o -name '*.js' \) | sort | while read -r f; do
+            echo "node --check $f"
+            node --check "$f"
+          done
+
+      - name: Check Bash scripts
+        run: |
+          set -euo pipefail
+          bash -n mcp-bridge/start-bridge.sh
+          for f in bin/*; do
+            if [ -f "$f" ] && head -n 1 "$f" | grep -qE '^#!.*\b(ba)?sh\b'; then
+              echo "bash -n $f"
+              bash -n "$f"
+            fi
+          done
+
+      - name: Check Python scripts
+        run: |
+          set -euo pipefail
+          for f in bin/*; do
+            if [ -f "$f" ] && head -n 1 "$f" | grep -qE '^#!.*python'; then
+              echo "py_compile $f"
+              python3 -m py_compile "$f"
+            fi
+          done
+
+      - name: Validate JSON files
+        run: |
+          set -euo pipefail
+          find mcp-bridge vfx-kit config -maxdepth 2 -type f -name '*.json' | sort | while read -r f; do
+            echo "JSON check $f"
+            node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
+          done
