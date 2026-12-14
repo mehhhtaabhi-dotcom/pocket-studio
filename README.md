@@ -95,7 +95,7 @@ Pocket Studio splits filmmaking into two halves: a **Cloud Brain** (Gemini) that
 
 ---
 
-## 🛠️ Creative & Technical Stack
+## 🔧 Creative & Technical Stack
 
 Every department of a real film studio is mapped to lightweight, smartphone-friendly tools — here is **what we use and why**:
 
