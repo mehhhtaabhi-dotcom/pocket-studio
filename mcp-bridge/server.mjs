@@ -9,7 +9,7 @@ import { tmuxTools } from "./tools/tmux.mjs";
 import { deviceTools } from "./tools/device.mjs";
 import { mediaTools } from "./tools/media.mjs";
 
-const VERSION = "2.1.0";
+const VERSION = "2.1.2";
 const PORT = Number(process.env.PORT || 8765);
 const HOST = "127.0.0.1";
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -24,7 +24,45 @@ if (TOKEN.length < 32) {
 
 const ALL_TOOLS = [...fsTools, ...shellTools, ...tmuxTools, ...deviceTools, ...mediaTools];
 const TOOL_MAP = new Map(ALL_TOOLS.map((t) => [t.name, t]));
-const TOOL_SCHEMAS = ALL_TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+const READ_ONLY_ANN = Object.freeze({
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false
+});
+
+const TOOL_ANNOTATIONS = Object.freeze({
+  fs_list: { title: "List Directory", ...READ_ONLY_ANN },
+  fs_read: { title: "Read File", ...READ_ONLY_ANN },
+  fs_write: { title: "Write File", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  fs_patch: { title: "Patch File", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  fs_manage: { title: "Manage Files", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  run_cmd: { title: "Run Shell Command", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+  check_studio_env: { title: "Check Studio Environment", ...READ_ONLY_ANN },
+  dispatch_task: { title: "Dispatch Background Task", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  list_tasks: { title: "List Tasks", ...READ_ONLY_ANN },
+  check_task: { title: "Check Task Status", ...READ_ONLY_ANN },
+  kill_task: { title: "Stop Task", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  tmux_list: { title: "List Tmux Sessions", ...READ_ONLY_ANN },
+  tmux_read: { title: "Read Tmux Pane", ...READ_ONLY_ANN },
+  tmux_send: { title: "Send Keys to Tmux", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+  device_status: { title: "Device Status", ...READ_ONLY_ANN },
+  device_notify: { title: "Send Android Notification", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  clipboard_io: { title: "Read/Write Clipboard", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  preview_media: { title: "Preview Media", ...READ_ONLY_ANN }
+});
+
+const TOOL_SCHEMAS = ALL_TOOLS.map(({ name, description, inputSchema, annotations }) => ({
+  name,
+  description,
+  inputSchema,
+  annotations: annotations || TOOL_ANNOTATIONS[name] || {
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: false,
+    openWorldHint: true
+  }
+}));
 
 const EXTRA_ALLOWED_HOSTS = String(process.env.ALLOWED_HOSTS || "")
   .split(",")

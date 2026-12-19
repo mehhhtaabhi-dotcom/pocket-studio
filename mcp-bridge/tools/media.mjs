@@ -6,6 +6,8 @@ import { safePath, audit, execAsync, textResult } from "../lib/guard.mjs";
 import { registerMedia, guessKind, guessMime } from "../lib/mediaStore.mjs";
 
 const TMP_DIR = process.env.TMPDIR || os.tmpdir() || "/data/data/com.termux/files/usr/tmp";
+const MAX_BATCH_MEDIA = 20;
+const BATCH_CONCURRENCY = 4;
 
 function parseFps(rateStr) {
   if (!rateStr || rateStr === "0/0") return null;
@@ -82,7 +84,6 @@ async function generatePreviewJpeg({ filePath, kind, mode, timestampSec, maxWidt
           outPath
         ];
       } else {
-        // Fast 3x3 keyframe-seek contact sheet (avoids decoding full video on mobile CPU)
         const count = 9;
         const vw = probe?.video?.width || 1080;
         const vh = probe?.video?.height || 1080;
@@ -138,15 +139,107 @@ async function generatePreviewJpeg({ filePath, kind, mode, timestampSec, maxWidt
   }
 }
 
+async function runBounded(items, limit, fn) {
+  const results = new Array(items.length);
+  let nextIdx = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIdx < items.length) {
+      const idx = nextIdx++;
+      results[idx] = await fn(items[idx], idx);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+async function previewSingleFile({
+  inputPath,
+  mode,
+  timestampSec,
+  clampedW,
+  resolvedTtlSec,
+  origin,
+  allowInline
+}) {
+  const target = safePath(inputPath);
+  const st = fs.statSync(target);
+  if (!st.isFile()) {
+    throw new Error(`Not a regular file: ${target}`);
+  }
+
+  const kind = guessKind(target);
+  const mime = guessMime(target);
+  const probe = kind !== "other" ? await probeMedia(target) : null;
+  const entry = registerMedia(target, { kind, mime, ttlSec: resolvedTtlSec });
+
+  const viewUrl = origin ? `${origin}/view/${entry.id}` : `/view/${entry.id}`;
+  const streamUrl = origin ? `${origin}/stream/${entry.id}` : `/stream/${entry.id}`;
+  const downloadUrl = `${streamUrl}?download=1`;
+
+  let preview = null;
+  let previewError = null;
+  let skipReason = null;
+  if (mode === "link_only") {
+    skipReason = "link_only requested";
+  } else if (!allowInline) {
+    skipReason = "batch max_inline limit reached (links remain active)";
+  } else if (kind === "image" || kind === "video" || kind === "audio") {
+    const res = await generatePreviewJpeg({
+      filePath: target,
+      kind,
+      mode,
+      timestampSec,
+      maxWidth: clampedW,
+      probe
+    });
+    if (res?.base64) preview = res;
+    else if (res?.error) previewError = res.error;
+  } else {
+    skipReason = "unsupported kind";
+  }
+
+  const summary = {
+    ok: true,
+    name: entry.name,
+    path: target,
+    kind,
+    mime,
+    size_bytes: st.size,
+    preview_mode: mode,
+    inline_preview: preview
+      ? { included: true, mime_type: preview.mimeType, bytes: preview.bytes }
+      : { included: false, reason: previewError || skipReason || "unsupported kind" },
+    links: {
+      player_url: viewUrl,
+      stream_url: streamUrl,
+      download_url: downloadUrl,
+      ttl_minutes: Math.round((entry.expiresAt - entry.createdAt) / 60000),
+      expires_at: new Date(entry.expiresAt).toISOString()
+    },
+    probe
+  };
+
+  return { summary, preview, id: entry.id, target, kind, bytes: st.size };
+}
+
 export const mediaTools = [
   {
     name: "preview_media",
     description:
-      "Preview an image, video, or audio file directly in chat. Returns ffprobe metadata, an inline MCP image (scaled image, 3x3 video contact sheet, single video frame, or audio waveform), and an expiring HTTPS HTML5 player + streaming URL.",
+      "Preview one or multiple image, video, or audio files directly in chat. Pass 'path' for a single file or 'paths' (up to 20 files) for a single-call batch. Returns ffprobe metadata, optional inline MCP preview image(s), and expiring HTTPS HTML5 player + streaming URLs.",
     inputSchema: {
       type: "object",
       properties: {
-        path: { type: "string", description: "File path inside Termux (~) or /sdcard" },
+        path: {
+          type: "string",
+          description: "Single file path inside Termux (~) or /sdcard"
+        },
+        paths: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: MAX_BATCH_MEDIA,
+          description: "Batch of up to 20 file paths inside Termux (~) or /sdcard to preview in one tool call"
+        },
         mode: {
           type: "string",
           enum: ["auto", "contact_sheet", "frame", "link_only"],
@@ -160,23 +253,29 @@ export const mediaTools = [
           type: "integer",
           description: "Max preview image width in px (320-1600, default 1024)"
         },
+        max_inline: {
+          type: "integer",
+          description: "Max inline images to attach in batch mode (0-8, default 4; remaining items still return links + probe)"
+        },
         ttl_minutes: {
           type: "number",
           description: "Preview link lifetime in minutes (1-120, default 30)"
         }
-      },
-      required: ["path"]
+      }
     },
     handler: async (
-      { path: inputPath, mode = "auto", timestamp_sec, max_width = 1024, ttl_minutes, ttl_sec },
+      {
+        path: inputPath,
+        paths: inputPaths,
+        mode = "auto",
+        timestamp_sec,
+        max_width = 1024,
+        max_inline = 4,
+        ttl_minutes,
+        ttl_sec
+      },
       ctx = {}
     ) => {
-      const target = safePath(inputPath);
-      const st = fs.statSync(target);
-      if (!st.isFile()) return textResult({ error: `Not a regular file: ${target}` }, true);
-
-      const kind = guessKind(target);
-      const mime = guessMime(target);
       const clampedW = Math.max(320, Math.min(1600, Number(max_width) || 1024));
       const resolvedTtlSec =
         ttl_minutes !== undefined && ttl_minutes !== null
@@ -184,57 +283,107 @@ export const mediaTools = [
           : ttl_sec !== undefined && ttl_sec !== null
             ? Math.round(Number(ttl_sec))
             : 1800;
-      const probe = kind !== "other" ? await probeMedia(target) : null;
-      const entry = registerMedia(target, { kind, mime, ttlSec: resolvedTtlSec });
-
       const origin = ctx.origin || "";
-      const viewUrl = origin ? `${origin}/view/${entry.id}` : `/view/${entry.id}`;
-      const streamUrl = origin ? `${origin}/stream/${entry.id}` : `/stream/${entry.id}`;
-      const downloadUrl = `${streamUrl}?download=1`;
 
-      let preview = null;
-      let previewError = null;
-      if (mode !== "link_only" && (kind === "image" || kind === "video" || kind === "audio")) {
-        const res = await generatePreviewJpeg({
-          filePath: target,
-          kind,
+      if (Array.isArray(inputPaths)) {
+        const cleaned = inputPaths
+          .map((p) => (typeof p === "string" ? p.trim() : ""))
+          .filter(Boolean);
+        if (cleaned.length === 0) {
+          return textResult({ error: "Provide a non-empty 'paths' array or a single 'path'." }, true);
+        }
+        if (cleaned.length > MAX_BATCH_MEDIA) {
+          return textResult(
+            { error: `Too many paths (${cleaned.length}); max is ${MAX_BATCH_MEDIA} per call.` },
+            true
+          );
+        }
+
+        const inlineLimit = Math.max(0, Math.min(8, Number.isFinite(Number(max_inline)) ? Number(max_inline) : 4));
+        const results = await runBounded(cleaned, BATCH_CONCURRENCY, async (rawPath, idx) => {
+          try {
+            return await previewSingleFile({
+              inputPath: rawPath,
+              mode,
+              timestampSec: timestamp_sec,
+              clampedW,
+              resolvedTtlSec,
+              origin,
+              allowInline: mode !== "link_only" && idx < inlineLimit
+            });
+          } catch (err) {
+            return {
+              summary: {
+                ok: false,
+                path: rawPath,
+                error: err.message || String(err)
+              },
+              preview: null
+            };
+          }
+        });
+
+        const items = results.map((r) => r.summary);
+        const succeeded = items.filter((i) => i.ok).length;
+        const failed = items.length - succeeded;
+
+        audit("preview_media_batch", {
+          count: items.length,
+          succeeded,
+          failed,
+          mode,
+          inline_images: results.filter((r) => r.preview?.base64).length
+        });
+
+        const batchSummary = {
+          ok: succeeded > 0,
+          batch: true,
+          count: items.length,
+          succeeded,
+          failed,
+          preview_mode: mode,
+          items
+        };
+
+        const content = [{ type: "text", text: JSON.stringify(batchSummary, null, 2) }];
+        for (const r of results) {
+          if (r.preview?.base64) {
+            content.push({ type: "image", data: r.preview.base64, mimeType: r.preview.mimeType });
+          }
+        }
+        return { content, isError: succeeded === 0 };
+      }
+
+      if (!inputPath || typeof inputPath !== "string" || !inputPath.trim()) {
+        return textResult({ error: "Provide 'path' (string) or 'paths' (array of strings)." }, true);
+      }
+
+      try {
+        const res = await previewSingleFile({
+          inputPath: inputPath.trim(),
           mode,
           timestampSec: timestamp_sec,
-          maxWidth: clampedW,
-          probe
+          clampedW,
+          resolvedTtlSec,
+          origin,
+          allowInline: mode !== "link_only"
         });
-        if (res?.base64) preview = res;
-        else if (res?.error) previewError = res.error;
+        audit("preview_media", {
+          target: res.target,
+          kind: res.kind,
+          mode,
+          id: res.id,
+          bytes: res.bytes,
+          inline_bytes: res.preview?.bytes || 0
+        });
+        const content = [{ type: "text", text: JSON.stringify(res.summary, null, 2) }];
+        if (res.preview?.base64) {
+          content.push({ type: "image", data: res.preview.base64, mimeType: res.preview.mimeType });
+        }
+        return { content, isError: false };
+      } catch (err) {
+        return textResult({ error: err.message || String(err) }, true);
       }
-
-      audit("preview_media", { target, kind, mode, id: entry.id, bytes: st.size, inline_bytes: preview?.bytes || 0 });
-
-      const summary = {
-        ok: true,
-        name: entry.name,
-        path: target,
-        kind,
-        mime,
-        size_bytes: st.size,
-        preview_mode: mode,
-        inline_preview: preview
-          ? { included: true, mime_type: preview.mimeType, bytes: preview.bytes }
-          : { included: false, reason: previewError || (mode === "link_only" ? "link_only requested" : "unsupported kind") },
-        links: {
-          player_url: viewUrl,
-          stream_url: streamUrl,
-          download_url: downloadUrl,
-          ttl_minutes: Math.round((entry.expiresAt - entry.createdAt) / 60000),
-          expires_at: new Date(entry.expiresAt).toISOString()
-        },
-        probe
-      };
-
-      const content = [{ type: "text", text: JSON.stringify(summary, null, 2) }];
-      if (preview?.base64) {
-        content.push({ type: "image", data: preview.base64, mimeType: preview.mimeType });
-      }
-      return { content, isError: false };
     }
   }
 ];
