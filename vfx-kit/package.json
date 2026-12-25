@@ -20,7 +20,7 @@
     "@takram/three-atmosphere": "0.19.1",
     "esbuild": "0.28.2",
     "postprocessing": "6.39.6",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "three-bvh-csg": "0.0.19",
     "three-good-godrays": "0.12.2",
     "three-mesh-bvh": "0.10.1",
